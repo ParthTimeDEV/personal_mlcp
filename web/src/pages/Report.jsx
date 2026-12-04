@@ -3,7 +3,7 @@ import { useScout } from "../App.jsx";
 import { api } from "../api.js";
 import { download, isClientItem, runLabel } from "../lib.js";
 import { Async, Empty, ErrorBanner, PageHead, StatTile } from "../components/ui.jsx";
-import { IconReport } from "../components/icons.jsx";
+import { IconDownload, IconReport } from "../components/icons.jsx";
 
 const FORMATS = [
   ["pptx", "PowerPoint", "Slides for the meeting: facts, sources and why it matters."],
@@ -25,45 +25,39 @@ export default function Report() {
   };
 
   return (
-    <>
-      <PageHead kicker="The brief" title="Report">
-        One document with three parts: the facts, the sources, and why it matters for Atlas Copco. Facts marked Not
-        important are left out.
-      </PageHead>
-      <Async state={envelope} loading="Loading the run...">
-        {(env) => {
-          if (!env) return <Empty>No results yet.</Empty>;
-          const kept = env.items.filter((i) => !isClientItem(i));
-          return (
-            <>
-              <div className="stat-grid">
-                <StatTile label="Run" value={<span style={{ fontSize: 15 }}>{runLabel(env.run_id)}</span>} />
-                <StatTile label="Facts" value={kept.length} />
-                <StatTile label="Sources with facts" value={new Set(kept.map((i) => i.source_id)).size} />
-                <StatTile label="Stories" value={(env.stories || []).length} />
-              </div>
-              {error && <ErrorBanner error={error} />}
-              <div className="grid-2">
-                {FORMATS.map(([fmt, name, text]) => (
-                  <div key={fmt} className="card hover" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <div style={{ width: 40, height: 40, borderRadius: 10, display: "grid", placeItems: "center",
-                                    background: "var(--color-primary-soft)", color: "var(--color-primary)" }}>
-                        <div style={{ width: 22, height: 22 }}><IconReport /></div>
-                      </div>
-                      <div><h3>{name}</h3><p className="card-sub">{text}</p></div>
-                    </div>
-                    <button className="btn btn-primary" disabled={!!busy} onClick={() => build(fmt)}>
-                      {busy === fmt ? <><span className="spinner" style={{ width: 14, height: 14 }} /> Building...</> : `Build and download ${name}`}
-                    </button>
+    <Async state={envelope} loading="Loading the run...">
+      {(env) => {
+        if (!env) return <><PageHead kicker="The brief" title="Report" /><Empty>No results yet.</Empty></>;
+        const kept = env.items.filter((i) => !isClientItem(i));
+        return (
+          <>
+            <PageHead kicker={`The brief · run of ${runLabel(env.run_id)}`} title="Report">
+              One document with three parts: the facts, the sources, and why it matters for Atlas Copco. Facts marked
+              Not important are left out.
+            </PageHead>
+            <div className="stat-grid">
+              <StatTile label="Items in the brief" value={kept.length} />
+              <StatTile label="Sources with items" value={new Set(kept.map((i) => i.source_id)).size} />
+              <StatTile label="Stories" value={(env.stories || []).length} />
+            </div>
+            {error && <ErrorBanner error={error} />}
+            <div className="grid-2">
+              {FORMATS.map(([fmt, name, text], n) => (
+                <section key={fmt} className="card file-card">
+                  <div className="file-head">
+                    <div className="file-icon"><IconReport /></div>
+                    <div><h3>{name}</h3><p className="card-sub">{text}</p></div>
                   </div>
-                ))}
-              </div>
-              <p style={{ fontSize: 13 }}>The file is built on the server, stored on Databricks, and handed to your browser. Nothing is saved on this laptop by the app.</p>
-            </>
-          );
-        }}
-      </Async>
-    </>
+                  <button className={`btn ${n === 0 ? "btn-accent" : "btn-secondary"}`} disabled={!!busy} onClick={() => build(fmt)}>
+                    {busy === fmt ? <><span className="spinner small" /> Building...</> : <><IconDownload /> Download {name}</>}
+                  </button>
+                </section>
+              ))}
+            </div>
+            <p className="note">The file is built on the server, stored on Databricks and handed to your browser. The app saves nothing on this laptop.</p>
+          </>
+        );
+      }}
+    </Async>
   );
 }

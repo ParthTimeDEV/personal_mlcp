@@ -58,26 +58,27 @@ function FactList({ env, decisions, changes, setChanges, view, setView, status, 
       </div>
       <div className="chips" role="group" aria-label="Show">
         {[["all", "All"], ["", "Not decided"], ["approved", "Important"], ["denied", "Not important"]].map(([k, l]) => (
-          <button key={k || "none"} className={`chip ${view === k ? "on" : ""}`} onClick={() => setView(k)}>{l}</button>
+          <button key={k || "none"} className={`chip ${view === k ? "on" : ""}`} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>
         ))}
       </div>
       {status?.error && <ErrorBanner error={status.error} />}
       {status?.ok && <div className="banner ok">{status.ok}</div>}
-      <div className="list">
-        {visible.length === 0 && <Empty>Nothing in this view.</Empty>}
+      <div className="panel">
+        {visible.length === 0 && <div className="panel-row"><span className="muted">Nothing in this view.</span></div>}
         {visible.map((item) => {
           const current = decisions[item.id] || "";
           return (
-            <article key={item.id} className="card">
-              <div className="row-between">
-                <div>
-                  <div className="meta" style={{ fontSize: 13, color: "var(--color-text-muted)" }}>
-                    <strong style={{ color: "var(--color-text)" }}>{item.company || "Unknown company"}</strong>
-                    {" · "}{nice(item.event_type) || "other"}{" · "}{shortDate(item.published_at) || "date not stated"}
-                  </div>
-                  <p style={{ color: "var(--color-text)", marginTop: 8, fontSize: 14 }}>{item.key_facts[0]}</p>
-                  <div style={{ marginTop: 8 }}><SourceLink url={item.source_url}>{item.source_name}</SourceLink></div>
+            <article key={item.id} className="panel-row">
+              <div className="row-body">
+                <div className="row-meta">
+                  <strong>{item.company || "Unknown company"}</strong>
+                  <span className="sep" aria-hidden>·</span><span>{nice(item.event_type) || "other"}</span>
+                  <span className="sep" aria-hidden>·</span><span>{shortDate(item.published_at) || "Date not stated"}</span>
                 </div>
+                <p className="row-text">{item.key_facts[0]}</p>
+                <div><SourceLink url={item.source_url}>{item.source_name}</SourceLink></div>
+              </div>
+              <div className="row-side">
                 <div className="seg" role="radiogroup" aria-label="Decision">
                   {CHOICES.map(([value, label]) => (
                     <button key={label} role="radio" aria-checked={current === value}
@@ -90,10 +91,10 @@ function FactList({ env, decisions, changes, setChanges, view, setView, status, 
           );
         })}
       </div>
-      {items.length > SHOWN && <p style={{ fontSize: 13 }}>Showing the {SHOWN} newest facts in this view.</p>}
+      {items.length > SHOWN && <p className="note">Showing the {SHOWN} newest facts in this view.</p>}
       <div className="savebar">
-        <span style={{ fontSize: 13.5 }}>{nChanges ? `${nChanges} unsaved change${nChanges === 1 ? "" : "s"}` : "No unsaved changes"}</span>
-        <button className="btn btn-primary" disabled={!nChanges || status?.saving} onClick={onSave}>
+        <span className="small">{nChanges ? `${nChanges} unsaved change${nChanges === 1 ? "" : "s"}` : "No unsaved changes"}</span>
+        <button className="btn btn-accent" disabled={!nChanges || status?.saving} onClick={onSave}>
           {status?.saving ? "Saving..." : "Save and rerun"}
         </button>
       </div>

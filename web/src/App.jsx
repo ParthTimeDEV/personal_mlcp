@@ -1,28 +1,41 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api } from "./api.js";
 import { runLabel, useAsync } from "./lib.js";
-import { IconCompanies, IconFacts, IconFilters, IconMoon, IconOverview, IconReport, IconSearch, IconSources, IconSun } from "./components/icons.jsx";
-import Overview from "./pages/Overview.jsx";
-import Search from "./pages/Search.jsx";
-import Facts from "./pages/Facts.jsx";
-import Sources from "./pages/Sources.jsx";
-import Filters from "./pages/Filters.jsx";
-import Report from "./pages/Report.jsx";
-import Companies from "./pages/Companies.jsx";
+import { Drawer, Loading } from "./components/ui.jsx";
+import {
+  IconCompanies, IconFacts, IconFilters, IconMenu, IconMoon, IconOverview, IconReport, IconSearch, IconSources, IconSun,
+} from "./components/icons.jsx";
+
+// Each page is its own file, loaded the first time it is opened, so the first screen loads faster.
+const Overview = lazy(() => import("./pages/Overview.jsx"));
+const Search = lazy(() => import("./pages/Search.jsx"));
+const Facts = lazy(() => import("./pages/Facts.jsx"));
+const Sources = lazy(() => import("./pages/Sources.jsx"));
+const Filters = lazy(() => import("./pages/Filters.jsx"));
+const Report = lazy(() => import("./pages/Report.jsx"));
+const Companies = lazy(() => import("./pages/Companies.jsx"));
 
 const ScoutContext = createContext(null);
 export const useScout = () => useContext(ScoutContext);
 
-const PAGES = [
-  { path: "/", label: "Overview", icon: IconOverview, element: <Overview /> },
-  { path: "/search", label: "Search", icon: IconSearch, element: <Search /> },
-  { path: "/facts", label: "Facts", icon: IconFacts, element: <Facts /> },
-  { path: "/companies", label: "Companies", icon: IconCompanies, element: <Companies /> },
-  { path: "/sources", label: "Sources", icon: IconSources, element: <Sources /> },
-  { path: "/filters", label: "Filters", icon: IconFilters, element: <Filters /> },
-  { path: "/report", label: "Report", icon: IconReport, element: <Report /> },
+// The menu, in groups. The order follows the work: look at the findings, review them, then take the report.
+const GROUPS = [
+  { label: "Insights", pages: [
+    { path: "/", label: "Overview", icon: IconOverview, Page: Overview },
+    { path: "/search", label: "Search", icon: IconSearch, Page: Search },
+    { path: "/companies", label: "Companies", icon: IconCompanies, Page: Companies },
+  ] },
+  { label: "Review", pages: [
+    { path: "/facts", label: "Facts", icon: IconFacts, Page: Facts },
+    { path: "/sources", label: "Sources", icon: IconSources, Page: Sources },
+  ] },
+  { label: "Output", pages: [
+    { path: "/report", label: "Report", icon: IconReport, Page: Report },
+    { path: "/filters", label: "Filters", icon: IconFilters, Page: Filters },
+  ] },
 ];
+const PAGES = GROUPS.flatMap((g) => g.pages);
 
 function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "dark");
@@ -59,54 +72,92 @@ function ClientLogo() {
   return <img src={src} alt="Atlas Copco" onError={() => setSrc(src.endsWith(".svg") ? "/atlas_copco_logo.png" : null)} />;
 }
 
-function Sidebar({ theme, toggleTheme, health, rerun }) {
-  const pct = rerun.total ? Math.round((rerun.n / rerun.total) * 100) : 0;
+function Brand() {
   return (
-    <aside className="sidebar">
-      <div className="brand">
+    <div className="brand">
+      <div className="mark" aria-hidden>MS</div>
+      <div>
         <div className="name">Market Scout</div>
         <div className="tag">Compressor market intelligence</div>
-        <div className="client"><ClientLogo /></div>
       </div>
-      <nav className="nav" aria-label="Main">
-        <div className="nav-label">Menu</div>
-        {PAGES.map(({ path, label, icon: Icon }) => (
-          <NavLink key={path} to={path} end={path === "/"}><Icon />{label}</NavLink>
-        ))}
-      </nav>
+    </div>
+  );
+}
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
+/** Opens Search and puts the cursor in its box (from the sidebar button or Cmd/Ctrl + K anywhere). */
+function useOpenSearch() {
+  const navigate = useNavigate();
+  return useCallback(() => {
+    navigate("/search");
+    setTimeout(() => document.getElementById("search-input")?.focus(), 60);
+  }, [navigate]);
+}
+
+function SearchButton({ onOpen }) {
+  return (
+    <button className="side-search" onClick={onOpen} aria-label="Search the findings">
+      <IconSearch /><span>Search findings</span><kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
+  );
+}
+
+function NavGroups({ onNavigate }) {
+  return (
+    <nav className="nav" aria-label="Main">
+      {GROUPS.map((g) => (
+        <div key={g.label} className="nav-group">
+          <div className="nav-label">{g.label}</div>
+          {g.pages.map(({ path, label, icon: Icon }) => (
+            <NavLink key={path} to={path} end={path === "/"} onClick={onNavigate}><Icon />{label}</NavLink>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function Sidebar({ health, onSearch }) {
+  return (
+    <aside className="sidebar">
+      <Brand />
+      <SearchButton onOpen={onSearch} />
+      <NavGroups />
       <div className="spacer" />
-      {rerun.state === "running" && (
-        <div className="side-card" role="status">
-          <div className="row"><span className="k">Run in progress</span><span className="v">{pct}%</span></div>
-          <div className="bar"><div style={{ width: `${pct}%` }} /></div>
-          <div className="line">Source {rerun.n} of {rerun.total || "?"} · {rerun.reason}</div>
-        </div>
-      )}
-      {rerun.state === "failed" && (
-        <div className="side-card" role="alert"><span className="k" style={{ color: "#f87171" }}>Last run failed (exit {rerun.exit_code})</span></div>
-      )}
-      <div className="side-card optional">
-        <div className="row">
-          <span className="k">Data folder</span>
-          {health?.demo_folders ? <span className="v warn">Live demo</span> : <span className="v">{health?.prefix || "..."}</span>}
+      <div className="side-foot">
+        <div className="client"><ClientLogo /></div>
+        <div className="side-row">
+          <span>Data folder</span>
+          {health?.demo_folders ? <span className="pill warn">Live demo</span> : <span className="mono">{health?.prefix || "..."}</span>}
         </div>
       </div>
-      <button className="theme-toggle" onClick={toggleTheme} aria-label="Switch colour theme">
-        {theme === "dark" ? "Switch to light" : "Switch to dark"}
-        <span className="glyph" aria-hidden>{theme === "dark" ? <IconSun /> : <IconMoon />}</span>
-      </button>
     </aside>
   );
+}
+
+function RunStatus({ rerun }) {
+  if (rerun.state === "running") {
+    const pct = rerun.total ? Math.round((rerun.n / rerun.total) * 100) : 0;
+    return (
+      <div className="run-status" role="status" title={`Source ${rerun.n} of ${rerun.total || "?"} · ${rerun.reason || ""}`}>
+        <span className="dot live" aria-hidden />
+        <span>Run in progress {pct}%</span>
+        <span className="bar" aria-hidden><span style={{ width: `${pct}%` }} /></span>
+      </div>
+    );
+  }
+  if (rerun.state === "failed") return <div className="run-status failed" role="alert"><span className="dot" aria-hidden />Last run failed (exit {rerun.exit_code})</div>;
+  return null;
 }
 
 function RunPicker() {
   const { runs, runId, setRunId } = useScout();
   if (!runs.length) return null;
   return (
-    <label className="crumb" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      Run
-      <select className="input" style={{ width: "auto", padding: "6px 10px" }} value={runId || ""}
-              onChange={(e) => setRunId(e.target.value)} aria-label="Choose a run">
+    <label className="run-picker">
+      <span>Run</span>
+      <select className="input" value={runId || ""} onChange={(e) => setRunId(e.target.value)} aria-label="Choose a run">
         {runs.map((r, i) => <option key={r} value={r}>{runLabel(r)}{i === 0 ? " (latest)" : ""}</option>)}
       </select>
     </label>
@@ -116,6 +167,7 @@ function RunPicker() {
 export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [runId, setRunId] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const health = useAsync(() => api.health(), []);
   const runsState = useAsync(() => api.runs(), []);
   const runs = runsState.data?.runs || [];
@@ -130,23 +182,54 @@ export default function App() {
   const [rerun, pollRerun] = useRerun(onRunDone);
   const location = useLocation();
   const page = PAGES.find((p) => (p.path === "/" ? location.pathname === "/" : location.pathname.startsWith(p.path)));
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const openSearch = useOpenSearch();
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenuOpen(false); openSearch(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openSearch]);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { document.title = page ? `${page.label} · Market Scout` : "Market Scout"; }, [page]);
 
   const value = { runs, runId, setRunId, envelope, runsState, rerun, pollRerun, theme };
   return (
     <ScoutContext.Provider value={value}>
-      <Sidebar theme={theme} toggleTheme={toggleTheme} health={health.data} rerun={rerun} />
+      <a className="skip-link" href="#content">Skip to content</a>
+      <Sidebar health={health.data} onSearch={openSearch} />
+      <Drawer open={menuOpen} onClose={closeMenu} side="left" label="Menu">
+        <div className="mobile-menu">
+          <Brand />
+          <SearchButton onOpen={() => { closeMenu(); openSearch(); }} />
+          <NavGroups onNavigate={closeMenu} />
+        </div>
+      </Drawer>
       <main className="main">
         <header className="topbar">
-          <div className="crumb">Market Scout / <strong>{page?.label || "Page"}</strong></div>
-          <RunPicker />
+          <button className="icon-btn menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><IconMenu /></button>
+          <div className="crumb"><span className="crumb-home">Market Scout</span><span className="sep" aria-hidden>/</span><strong>{page?.label || "Page"}</strong></div>
+          <div className="topbar-right">
+            <RunStatus rerun={rerun} />
+            <RunPicker />
+            <button className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                    title={theme === "dark" ? "Light theme" : "Dark theme"}>
+              {theme === "dark" ? <IconSun /> : <IconMoon />}
+            </button>
+          </div>
         </header>
-        <div className="content">
+        <div className="content" id="content">
           {runsState.error && <div className="banner error" role="alert">{runsState.error.message}
             {runsState.error.detail && <div className="detail">{runsState.error.detail}</div>}</div>}
-          <Routes>
-            {PAGES.map(({ path, element }) => <Route key={path} path={path} element={element} />)}
-            <Route path="*" element={<Overview />} />
-          </Routes>
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              {PAGES.map(({ path, Page }) => <Route key={path} path={path} element={<div className="page"><Page /></div>} />)}
+              <Route path="*" element={<div className="page"><Overview /></div>} />
+            </Routes>
+          </Suspense>
         </div>
       </main>
     </ScoutContext.Provider>
