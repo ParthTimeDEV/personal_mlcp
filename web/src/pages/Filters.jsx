@@ -22,8 +22,8 @@ export default function Filters() {
   const state = useAsync(() => api.settings(), []);
   return (
     <>
-      <PageHead kicker="Settings" title="What we look for">
-        Change the filters and press Done. They are saved and a new run starts by itself; the results update when it finishes.
+      <PageHead kicker="What the scout looks for" title="Filters">
+        Change the filters and press Save and run. A new run starts by itself and the results update when it finishes.
       </PageHead>
       <Async state={state} loading="Loading the saved filters...">
         {(data) => <Form data={data} onSaved={state.reload} />}
@@ -64,8 +64,8 @@ function Form({ data, onSaved }) {
   };
 
   return (
-    <form className="card" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div className="form-grid">
+    <form className="card form-card" onSubmit={submit}>
+      <div className="form-section form-grid">
         <div className="field">
           <span>Regions</span>
           <ChipSet options={options.regions} value={f.regions} onChange={set("regions")} format={(r) => r} />
@@ -78,17 +78,17 @@ function Form({ data, onSaved }) {
           <small>Older items are dropped.</small>
         </div>
       </div>
-      <div className="field">
+      <div className="form-section field">
         <span>Technologies</span>
         <ChipSet options={options.technologies} value={f.technologies} onChange={set("technologies")} />
         <small>None selected means all technologies.</small>
       </div>
-      <div className="field">
+      <div className="form-section field">
         <span>Types of news</span>
         <ChipSet options={options.event_types} value={f.event_types} onChange={set("event_types")} />
         <small>None selected means all types of news.</small>
       </div>
-      <div className="form-grid">
+      <div className="form-section form-grid">
         <label className="field">
           <span>Also count these words as compressor-related</span>
           <textarea className="input" rows="4" value={f.include} onChange={(e) => set("include")(e.target.value)} />
@@ -100,12 +100,12 @@ function Form({ data, onSaved }) {
           <small>One per line.</small>
         </label>
       </div>
-      {status?.error && <ErrorBanner error={status.error} />}
-      {status?.ok && <div className="banner ok">{status.ok}</div>}
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <button className="btn btn-primary" type="submit" disabled={status?.saving}>{status?.saving ? "Saving..." : "Done"}</button>
-        {rerun.state === "running" && <span className="muted" style={{ fontSize: 13 }}>A run is in progress (see the menu).</span>}
+      <div className="form-foot">
+        <button className="btn btn-accent" type="submit" disabled={status?.saving}>{status?.saving ? "Saving..." : "Save and run"}</button>
+        {rerun.state === "running" && <span className="muted">A run is in progress (see the top bar).</span>}
+        {status?.ok && <span className="ok-text" role="status">{status.ok}</span>}
       </div>
+      {status?.error && <div className="form-section"><ErrorBanner error={status.error} /></div>}
     </form>
   );
 }

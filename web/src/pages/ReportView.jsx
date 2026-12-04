@@ -27,7 +27,9 @@ export default function ReportView() {
         setBlob(pdfBlob);
         const pdf = await getDocument({ data: new Uint8Array(await pdfBlob.arrayBuffer()) }).promise;
         const page = await pdf.getPage(1);
-        const width = Math.min(holder.current.clientWidth || 1200, 1400);
+        const box = getComputedStyle(holder.current);
+        const inner = holder.current.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+        const width = Math.min(inner || 1200, 1400);
         const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
         const ratio = window.devicePixelRatio || 1;
 
@@ -64,8 +66,9 @@ export default function ReportView() {
   return (
     <div className="report-view">
       <div className="report-view-bar">
-        <span>{companyId} · run {runId} · source links open in a new tab</span>
-        {blob && <button className="btn btn-sm btn-secondary" onClick={() => download(blob, `${companyId}_${runId}.pdf`)}>Download PDF</button>}
+        <div className="brand-inline"><span className="mark" aria-hidden>MS</span>{companyId}<span className="sub">· run {runId}</span></div>
+        <span className="sub hide-sm">Source links open in a new tab</span>
+        {blob && <button className="btn btn-sm btn-accent" onClick={() => download(blob, `${companyId}_${runId}.pdf`)}>Download PDF</button>}
       </div>
       {error && <div className="banner error" role="alert">{error.message}{error.detail && <div className="detail">{error.detail}</div>}</div>}
       <div ref={holder} className="report-view-page">{!error && "Building the report..."}</div>
