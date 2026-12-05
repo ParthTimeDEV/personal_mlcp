@@ -271,3 +271,30 @@ def test_the_files_are_written_one_per_company_and_the_summary_reads_plainly():
     paths = blocked.write_reports(out, lambda path, obj: written.__setitem__(path, obj))
     assert paths == ["blocked/RUN/ingersoll-rand.json"] and written[paths[0]]["company"] == "Ingersoll Rand"
     assert blocked.summary_lines(out)[0].startswith("Blocked: Ingersoll Rand -> 1 stories (1 read), ")
+
+
+def test_when_nothing_else_covers_a_company_its_own_headlines_are_shown_without_opening_its_website():
+    own = [result("Ingersoll Rand announces record order for compressors", "https://www.irco.example/news/record-order"),
+           result("Ingersoll Rand", "https://www.irco.example/")]          # too short to be a headline
+    out, rec = run(FakeClient(default=own), ALLOW)
+    assert rec.urls == []                                                   # nothing was opened
+    (story,) = out["companies"][0]["stories"]
+    assert story["grade"] == "headline_only" and story["headline"] == "Ingersoll Rand announces record order for compressors"
+    g = story["gathered_from"][0]
+    assert g["read"] is False and g["why_not_read"] == "forbids_automation" and g["url"].startswith("https://www.irco.example/")
+    assert out["items"][0].blocked_original_url == g["url"] and out["items"][0].key_facts == []
+    assert any("own website" in n and "not opened" in n for n in out["companies"][0]["notes"])
+
+
+def test_the_blocked_websites_own_headlines_are_left_out_when_other_websites_cover_the_company():
+    own = result("Ingersoll Rand announces record order", "https://www.irco.example/news/record-order")
+    out, _ = run(FakeClient(default=[own, TRADE]), ALLOW)
+    assert all("irco.example" not in g["url"] for s in out["companies"][0]["stories"] for g in s["gathered_from"])
+
+
+def test_own_headlines_respect_the_limit():
+    topics = ["new plant in Texas", "chief financial officer appointed", "quarterly results released", "dryer range launched",
+              "service contract signed", "distributor network expanded", "energy award received", "acquisition of a vacuum maker"]
+    own = [result(f"Ingersoll Rand: {t}", f"https://irco.example/n/{n}") for n, t in enumerate(topics)]
+    out, _ = run(FakeClient(default=own), ALLOW, settings=SETTINGS.model_copy(update={"blocked_headlines_per_company": 3}))
+    assert len(out["companies"][0]["stories"]) == 3

@@ -181,6 +181,16 @@ def why_not_read(verdict) -> str:
     return "error"
 
 
+def _blocked_reason(source: Source, reasons: list[str]) -> str:
+    """Why the blocked website itself was not read, in the report's vocabulary."""
+    codes = " ".join(reasons).lower()
+    if source.terms_status == "forbids_automation" or "terms_forbid" in codes:
+        return "forbids_automation"
+    if "robots" in codes or source.robots_status == "disallowed":
+        return "robots"
+    return "error"
+
+
 def _mention_probe(result: SearchResult, company: str) -> Item:
     """A throwaway Item so the existing whole-word matcher can look at a search result's title and description."""
     text = result.title.strip()[:MAX_HEADLINE_CHARS]
@@ -376,10 +386,12 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
 
         # 3. judge each result website, read the allowed ones
         pages_read = 0
+        own_results: list[SearchResult] = []
         for r, original in results:
             host = _host(r.url)
             if any(_same_or_sub(host, b) for b in blocked_hosts):
-                continue  # the blocked website's own page: never opened, never listed as a source
+                own_results.append(r)  # the blocked website's own page: never opened; only its title and link are kept (see below)
+                continue
             if forbidden_reason(r.url, blocked_hosts):
                 continue  # an archive, cache or proxy route to it
             if host in drop_set:
@@ -422,6 +434,23 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
                 company_items.append(_headline_only(r, company, primary.source_id, original, now))
                 trail.append({"title": r.title, "url": r.url, "domain": host, "item_id": company_items[-1].id,
                               "read": False, "why": why})
+
+        # 3b. Nothing official or read exists: show the headlines of the blocked website's own pages, as the search service
+        # reported them (title and link only). The pages themselves were never opened.
+        if own_results and not any(i.evidence_grade in ("official", "read") for i in company_items):
+            reason = _blocked_reason(primary, primary_why)
+            shown = 0
+            for r in own_results:
+                if shown >= settings.blocked_headlines_per_company or len(r.title.split()) < 3:
+                    continue
+                item = _headline_only(r, company, primary.source_id, r.url, now).model_copy(
+                    update={"source_name": primary.name, "licence_note": "Headline and link only; the page was never opened"})
+                company_items.append(item)
+                trail.append({"title": r.title, "url": r.url, "domain": _host(r.url), "item_id": item.id, "read": False, "why": reason})
+                shown += 1
+            if shown:
+                notes.append(f"No other website or filing covered this: {shown} headline(s) from {company}'s own website are shown as the "
+                             "search service listed them. The website was not opened.")
 
         # 4. build stories; copies of one article (same text on several websites) always share one story
         company_items, clusters = build_stories(company_items)
