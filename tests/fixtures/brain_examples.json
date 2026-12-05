@@ -1,0 +1,615 @@
+{
+ "version": 1,
+ "note": "Real sentences: parent4.md 4.1 examples and the labelling pool (tools/label/pool.js, pool_06c76e3c). Labels are Sachi's rulings for rule tests only; they are not training data.",
+ "items": [
+  {
+   "id": "p41_question",
+   "text": "What Is a Heatless Desiccant Air Dryer?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "p41_how_to",
+   "text": "Explore how FS-Elliott's online tools can simplify airflow conversions...",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "p41_advertising",
+   "text": "...a comprehensive portfolio of solutions, including custom hoses and fittings...",
+   "label": "bad",
+   "bad_reason": "advertising",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "p41_vague",
+   "text": "These 125, 150, 175 hp models are available air- and water-cooled...",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "p41_page_text",
+   "text": "Subscribe to our newsletter",
+   "label": "bad",
+   "bad_reason": "page_text",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "p41_no_detail",
+   "text": "Efficiency matters to every operation.",
+   "label": "bad",
+   "bad_reason": "no_detail",
+   "origin": "parent4 4.1"
+  },
+  {
+   "id": "r_0065",
+   "text": "FS-Elliott launched the Polaris® P300 AC, an air-cooled centrifugal air compressor delivering reliable, efficient compressed air without cooling water infrastructure.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0082",
+   "text": "Burckhardt Compression has secured two orders for the Boaventura Energy Complex, a major Petrobras project in Brazil, for the supply of six process gas compressor packages and related services.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0164",
+   "text": "BAUER COMPRESSORS is expanding its low-pressure air compressor lineup with the BLP™ 9 series of rotary screw air compressors.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0170",
+   "text": "Atlas Copco Compressors announced assembly of dedicated models in its flagship Z range of oil-free air compressors is beginning in Rock Hill, SC, marking the first time the company will produce this oil-free, rotary screw air compressor range in the United States.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0202",
+   "text": "ZEKS Compressed Air Solutions introduced the HSH and HSG Series HeatSink™ True-Cycling Refrigerated Air Dryers, the next generation of its flagship energy-saving dryer technology.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0253",
+   "text": "FS-Elliott Co., LLC, a global leader in oil-free centrifugal compressor technology, today announced the launch of the Polaris® P300 AC, an air-cooled centrifugal compressor that delivers reliable, efficient compressed air without cooling water infrastructure.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0259",
+   "text": "Exotic Automation, a premier Parker Hannifin distributor, announced Transmotion has rebranded to Exotic Automation, effective immediately.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0289",
+   "text": "Kaeser Compressors launched its redesigned DSG series of oil-free, rotary screw air compressors from 125 to 250 horsepower (hp).",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0209",
+   "text": "Liberty Systems, a North American maker of on-site nitrogen generation and compressed air systems, is moving its headquarters and production from Waukesha, WI, to a 100,000-square-foot facility at 5701 Frontier Road, Oconomowoc, WI 53066.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0006",
+   "text": "Michigan City, IN (September 21, 2026) – Hitachi Global Air Power US, LLC, an industry leader in innovative compressed air solutions, has been named one of the recipients of Rental’s Editor’s Choice Award for the Sullair OFE1550 electric portable oil free rotary screw air compressor.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0057",
+   "text": "Hitachi Global Air Power launched a five-year effort to restore a critical woodland ecosystem at Friendship Botanic Gardens.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0058",
+   "text": "Bobcat Company is expanding its industrial air portfolio with new tank-mounted, fixed-speed and extra-large, efficient air compressor models designed to help customers meet a broad range of compressed air requirements.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0107",
+   "text": "Donaldson Company announced Alpha Pore™ technology, a next-generation sterile filtration platform engineered to extend filter service life while maintaining critical process performance.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0146",
+   "text": "The company has delivered more than 5,000 systems that let customers make their own nitrogen from compressed air.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0229",
+   "text": "In addition, the company has localized production of its ZS low-pressure blower products in Houston, TX.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0230",
+   "text": "Every BLP 9 unit comes equipped with BAUER CONNECT® IoT, providing remote monitoring using 5G wireless technology.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0240",
+   "text": "To meet this need, Fluke introduced the Fluke ii1050 and ii1030 Acoustic Imagers, a new generation of imaging designed to deliver greater acoustic performance in a significantly smaller, lighter platform while simplifying the path from detection to action.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0039",
+   "text": "The Best Practices 2026 EXPO & Conference took place October 13-15 at the Indiana Convention Center, bringing together nearly 1,000 people from manufacturing plants, engineering firms and sales/service firms focused on optimizing compressed air, nitrogen, cooling, vacuum and blower systems.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0087",
+   "text": "The award was presented at the 2026 Influential Women Awards banquet held September 24 in Merrillville, Indiana.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0054",
+   "text": "The ii1050 and ii1030 are approximately 40% smaller than previous-generation models and weigh just 1.2 kilograms, making long inspections more comfortable and making it easier to access confined or hard-to-reach areas.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0114",
+   "text": "Core mechanical innovations include the new SIGMA XG 40 airend, water-jacket cooling, variable-speed cooling fan and an IE4 / IE5 Ultra-Premium Efficiency motor drive system.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0203",
+   "text": "Available in 40, 50, 60 and 75 horsepower configurations, the series offers discharge pressures of 125, 145 and 170 psig (9, 10, 11.7 bar), with maximum flow performance of up to 143-286 cfm.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0263",
+   "text": "The agreement covers a fleet of nine LNG carriers equipped with thirteen compressors as part of the fuel gas supply system and boil-off gas (BOG) management.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0072",
+   "text": "(April 9, 2026) – Hitachi Global Air Power US, LLC, an industry leader in innovative compressed air solutions, has received the “Caught YOU Being Green” Award from the Michigan City Sustainability Commission in recognition of its environmental leadership.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0283",
+   "text": "About 600 technicians use the tool each day across the company’s North American dealer network.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0091",
+   "text": "Each compressor has been in continuous operation for more than 14 years.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0123",
+   "text": "SMC Corporation of America, an international manufacturer of pneumatic technology, developed the product in 2022 at the request of a client who was interested in monitoring compressed air use at the machine level and making use more sustainable.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0176",
+   "text": "WASHINGTON—The U.S. Department of Energy (DOE) renewed two emergency orders to support continued improvements to Puerto Rico’s electric grid as the island faces rising energy demand and energy reliability challenges.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0012",
+   "text": "- Up to $187 million will be provided to projects that will increase the use of alternative materials and subcomponents sourced and made in the U.S, reducing dependence on imports.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0250",
+   "text": "Hertz Kompressoren brought together its global distributor network for its International Distributor Meeting 2026, welcoming partners from 84 countries to connect, exchange insights and explore new growth opportunities.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0298",
+   "text": "Hertz Kompressoren is a global manufacturer of industrial compression technologies serving customers in more than 140 countries.",
+   "label": "good",
+   "bad_reason": null,
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0015",
+   "text": "What Is a Heatless Desiccant Air Dryer?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0063",
+   "text": "What Is the Difference Between Reciprocating and Rotary Screw Compressors?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0068",
+   "text": "How Long Do Oilless Compressors Last?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0127",
+   "text": "Is a Rotary Screw Compressor Better for Auto Body Shops?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0201",
+   "text": "What Is a Heated-Purge Desiccant Air Dryer?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0188",
+   "text": "How critical is your centrifugal air compressor to your operation?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0056",
+   "text": "A compressed air assessment at a waste sorting facility began with a simple question: How far could the plant lower its compressed air pressure without impacting production?",
+   "label": "bad",
+   "bad_reason": "question",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0008",
+   "text": "Explore the role of genuine OEM parts, manufacturer-trained and certified service personnel, maintenance programs, and extended warranty options in supporting customers throughout the equipment lifecycle.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0010",
+   "text": "Watch the opening discussion to meet the experts and discover the perspectives they bring to the series.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0013",
+   "text": "Explore the role modern compressor controls can play in supporting efficient, reliable compressed air operations.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0023",
+   "text": "We’ll help you choose, install and maintain the right oil-free system to protect your products and your reputation.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0042",
+   "text": "Explore our full range of vacuum pumps or contact Quincy Compressor to find equipment that fits your process and keeps your operations running reliably.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0049",
+   "text": "Together, they’ll help you keep your system running efficiently without overworking the compressor.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0053",
+   "text": "Buy a reciprocating compressor instead of a rotary screw compressor when your budget is tight, your air demand is not constant or you need very high pressure for specific jobs.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0174",
+   "text": "Get a closer look at how the Regulus R2000 control panel helps operators monitor, manage, and maintain centrifugal compressor performance.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0180",
+   "text": "Watch the recording to gain perspective on modern compressor controls and their potential value for your facility’s operating and reliability goals.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0235",
+   "text": "Watch to learn why an effective maintenance strategy considers the complete compressor package, and how operating equipment within its intended design conditions supports long-term performance.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0278",
+   "text": "In this FS-Elliott University webinar, learn how control technology fits into a broader approach to improving centrifugal compressor performance.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0300",
+   "text": "In this FS-Elliott University video, learn how AeroSwap and FlowFit help engineers, plant operators, and channel partners evaluate compressed air requirements and streamline everyday calculations.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0219",
+   "text": "- Open and clean the strainer to remove debris.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0257",
+   "text": "Install an air receiver tank with a capacity of 5-10 gallons per CFM of compressor output to buffer sudden air bursts during rapid valve cycling and prevent your compressor from short-cycling.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0031",
+   "text": "You can place a master pressure regulator right after the air receiver tank, then add local regulators near machines with specific pressure demands — so each piece of equipment gets exactly what it needs to run.",
+   "label": "bad",
+   "bad_reason": "how_to_advice",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0101",
+   "text": "Exotic Automation offers a comprehensive portfolio of solutions, including custom hoses and fittings, pneumatic and hydraulic components, filtration, electromechanical, compressed air and lubrication equipment.",
+   "label": "bad",
+   "bad_reason": "advertising",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0222",
+   "text": "Through brands Hitachi, Sullair, and Champion (Australia), our machines have provided legendary reliability, durability, and performance for more than 60 years.",
+   "label": "bad",
+   "bad_reason": "advertising",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0077",
+   "text": "Supported by over 80 respected brands, its products and services excel in the most complex and harsh conditions.",
+   "label": "bad",
+   "bad_reason": "advertising",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0014",
+   "text": "This allows manufacturing facilities to retrofit a multitude of existing end uses while also incorporating monitoring and energy-saving features.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0037",
+   "text": "These 125, 150, 175, 200 and 250 hp models are available air- and water-cooled, in both fixed- and variable-speed control.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0064",
+   "text": "Its four business areas offer compressed air and vacuum solutions, energy solutions, dewatering and industrial pumps, industrial power tools and assembly and machine vision solutions.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0138",
+   "text": "They share insights from root cause investigations and explain how problems in auxiliary systems can affect overall equipment reliability.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0171",
+   "text": "They regret his departure and wish him all the best for his personal and professional future.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0200",
+   "text": "It also introduces optional remote monitoring and notifications to help teams stay informed about compressor operation.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0224",
+   "text": "It also added a dedicated training center on-site for customers, partners and service technicians.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0280",
+   "text": "This certification helps reduce the risk of oil contamination, making the air compressors well suited for industries where air quality is critical.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0130",
+   "text": "He grew up in Colorado and currently lives in Washington, D.C. with his wife, Liz.",
+   "label": "bad",
+   "bad_reason": "vague_reference",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0059",
+   "text": "The P300 AC joins the recently introduced Polaris P750 as part of",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0070",
+   "text": "“I am honored to join the organization and look forward to working closely with employees, dealers and customers around the world.",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0161",
+   "text": "“A 30% savings is fairly likely, but there are certainly machines where that is not true.",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0046",
+   "text": "“These product expansions reflect Bobcat’s ongoing commitment to serving a wide range of customers and applications,” said <PERSON>, General Manager, Industrial Air, Bobcat Company.",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0047",
+   "text": "<PERSON> announced <PERSON> (Heejoon) <PERSON> will join the company on Oct.",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0025",
+   "text": "Benefits of Blower Purge Desiccant Dryers",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0071",
+   "text": "Annual Cost Savings of $432",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0103",
+   "text": "Temperature Controls Checks",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0152",
+   "text": "- A single point of contact for efficient communication",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0205",
+   "text": "- Strong local technical support and field service experts",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0275",
+   "text": "- High leakage at packing",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0177",
+   "text": "Secretary, U.S. Department of Energy",
+   "label": "bad",
+   "bad_reason": "cut_off",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0078",
+   "text": "To read articles on the Compressed Air End Uses, visit https://www.airbestpractices.com/system-assessments/end-uses.",
+   "label": "bad",
+   "bad_reason": "page_text",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0113",
+   "text": "For more information, visit https://www.zeks.com.",
+   "label": "bad",
+   "bad_reason": "page_text",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0145",
+   "text": "For more information, visit https://www.pse.com.",
+   "label": "bad",
+   "bad_reason": "page_text",
+   "origin": "pool_06c76e3c"
+  },
+  {
+   "id": "r_0293",
+   "text": "For more information, visit https://cascadeenergy.com.",
+   "label": "bad",
+   "bad_reason": "page_text",
+   "origin": "pool_06c76e3c"
+  }
+ ]
+}

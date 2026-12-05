@@ -15,6 +15,7 @@ Phase 2 adds three rule-based signals, computed inside `extract_item` while the 
 from __future__ import annotations
 
 import re
+import sys
 from collections import Counter
 from datetime import date, datetime, timezone
 from functools import lru_cache
@@ -28,7 +29,7 @@ from dateutil import parser as date_parser
 from atlas import htmlmeta
 from atlas.company import CompanyGuess, discover_company
 from atlas.models import (
-    EventType, FetchedPage, Item, Label, Region, Source, make_fingerprint, make_item_id,
+    EventType, FactCandidate, FetchedPage, Item, Label, Region, Source, make_fingerprint, make_item_id,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -475,6 +476,54 @@ def _key_facts(clean_text: str, compressor_terms: list[str], title: Optional[str
             if len(facts) == MAX_KEY_FACTS:
                 return facts
     return facts
+
+
+def _candidate_sentences(clean_text: str, title: Optional[str] = None) -> list[str]:
+    """Every sentence the fact brain may choose from: the same definition as the labelling pool. At least 20
+    characters, not boilerplate, not all capitals, not a piece of the title; then names removed again and shortened
+    to 200 characters. No duplicates. The brain only picks among these; it never changes one."""
+    out: list[str] = []
+    title_key = _norm(title) if title else ""
+    seen: set[str] = {title_key} if title_key else set()
+    for paragraph in clean_text.splitlines():
+        for sentence in split_sentences(paragraph):
+            sentence = sentence.strip()
+            if len(sentence) < MIN_FACT_CHARS or BOILERPLATE.search(sentence) or sentence.isupper():
+                continue
+            if title_key and _norm(sentence) in title_key:
+                continue
+            short = scrub(sentence)
+            if not short:
+                continue
+            short = _shorten(short)
+            key = _norm(short)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(short)
+    return out
+
+
+def _brain():
+    """The fact brain module when run.py configured it in "brain" mode, else None (then the rules pick the facts).
+    atlas.brain is imported only by run.py in brain mode, so the rules path never loads it."""
+    brain = sys.modules.get("atlas.brain")
+    if brain is not None and brain.settings()["mode"] == "brain":
+        return brain
+    return None
+
+
+def _brain_facts(brain, clean_text: str, title: Optional[str], company: Optional[str]):
+    """(key_facts, fact_candidates, fact_model) chosen by the brain. Raises BrainNotAvailable; never falls back."""
+    cfg = brain.settings()
+    sentences = _candidate_sentences(clean_text, title)
+    if not sentences:
+        return [], [], cfg["model"]
+    scored = brain.score_sentences(sentences, {"company": company, "title": title})
+    facts, candidates = brain.select_facts(scored, keep=cfg["shown"], candidates=cfg["candidates"],
+                                           threshold=cfg["threshold"])
+    stored = [FactCandidate(text=c.text, score=c.score, kept=any(c is f for f in facts), reasons=list(c.reasons)) for c in candidates]
+    return [f.text for f in facts], stored, cfg["model"]
 
 
 def _label(source: Source, haystack: str) -> Label:
@@ -955,8 +1004,14 @@ def extract_item(page: FetchedPage, source: Source) -> Item:
     company_fields = _company_fields(guess)
     company = company_fields.pop("company")
 
-    facts = [f for f in (scrub(f) for f in _key_facts(clean_text, keywords["compressor"], title)) if f]
-    facts = [_shorten(f) for f in facts][:MAX_KEY_FACTS]
+    brain = _brain()
+    if brain is None:
+        facts = [f for f in (scrub(f) for f in _key_facts(clean_text, keywords["compressor"], title)) if f]
+        facts = [_shorten(f) for f in facts][:MAX_KEY_FACTS]
+        brain_fields = {}
+    else:
+        facts, fact_candidates, fact_model = _brain_facts(brain, clean_text, title, company)
+        brain_fields = {"fact_candidates": fact_candidates, "fact_model": fact_model}
 
     item = Item(
         id=make_item_id(page.final_url), source_id=source.source_id, source_name=source.name,
@@ -967,7 +1022,7 @@ def extract_item(page: FetchedPage, source: Source) -> Item:
         personal_data_removed=True, matched_keywords=matched, mentions_us_location=mentions_us,
         industrial_hint=industrial_hint, region=detect_region(source, title, clean_text),
         event_type=classify_event(title, opening_sentences(clean_text, title)),
-        **company_fields, **extras,
+        **company_fields, **extras, **brain_fields,
     )
     # Drop the text: nothing below this point may keep it.
     text = clean_text = haystack = ""
