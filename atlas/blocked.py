@@ -532,6 +532,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--company", help="only this company")
     parser.add_argument("--search-again", action="store_true", help="search again instead of using saved results (uses credits)")
     parser.add_argument("--no-search", action="store_true", help="official filings and classification only; no search")
+    parser.add_argument("--with-search", action="store_true",
+                        help="search for this command only, even though search_enabled is off in the saved settings (uses credits)")
     args = parser.parse_args(argv)
 
     from atlas import storage
@@ -553,6 +555,8 @@ def main(argv: list[str] | None = None) -> int:
     raw_log = storage.read_json_or_none(f"logs/{run_id}.json")
     log = RunLog.model_validate(raw_log) if raw_log else None
     settings = load_settings()
+    if args.with_search:
+        settings = settings.model_copy(update={"search_enabled": True})
     register = load_register()
     gate = ComplianceGate(register)
 
