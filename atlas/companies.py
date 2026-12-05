@@ -21,6 +21,7 @@ import sys
 from collections import Counter
 from typing import Optional
 
+from atlas.own_brands import is_own_brand
 from atlas.models import CompanyIndex, CompanyProfile, Item, OutputEnvelope, utc_now_iso
 from atlas.validate import CONTACT_CRITERIA, ITEM_CRITERIA, validate_items
 
@@ -65,6 +66,7 @@ def group_by_company(items: list[Item], stories) -> tuple[list[CompanyProfile], 
             regions=_counts([i.region for i in members]),
             products=list(dict.fromkeys(i.product for i in members if i.product)),
             first_published=dates[0] if dates else None, last_published=dates[-1] if dates else None,
+            is_own_brand=is_own_brand(names[cid]),
         ))
     profiles.sort(key=lambda p: (-len(p.item_ids), p.name.casefold()))
     return profiles, unattributed

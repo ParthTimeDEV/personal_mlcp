@@ -28,7 +28,7 @@ The system follows a transparent three-stage workflow: **Input → Engine → Ou
 ```
 
 - **Zero Local Storage:** Scraped HTML and parsed text exist exclusively in volatile memory; all persistence uses the Databricks Files API into a managed cloud Volume.
-- **Deterministic Rules (No AI for Friday PoC):** All extraction, entity normalization, and filtering logic rely on deterministic Python algorithms and standard NLP libraries. LLM summarization is reserved for Phase 2.
+- **Deterministic rules, with model-assisted fact selection (optional):** Extraction, entity normalization and filtering rely on deterministic Python algorithms and standard NLP libraries. A small pre-trained model may choose which existing sentences count as facts; it never writes text. LLM summarization is reserved for Phase 2.
 
 ---
 

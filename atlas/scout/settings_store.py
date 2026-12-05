@@ -106,16 +106,20 @@ def usable_sources(settings: ScoutSettings, candidates: list[Candidate],
     trust_score >= settings.min_trust_score; its type is in settings.source_types; its newest item is inside
     the recency window and its relevance sample is not zero; no "rejected" decision;
     and (when `register` is given) its site is not already in the register. An "accepted" decision does not
-    override anything: it can never make an unusable candidate usable. Nothing here approves a source for
+    override anything: it can never make an unusable candidate usable. The one exception to "seed and link candidates
+need no decision": a candidate found by the search service (`discovered_via == "search_api"`) needs an accepted decision. Nothing here approves a source for
     Atlas Copco: status stays "proposed".
     """
     if not settings.use_discovered_sources:
         return []
     rejected = {d.candidate_id for d in decisions if d.decision == "rejected"}
+    accepted = {d.candidate_id for d in decisions if d.decision == "accepted"}
     oldest_useful = (date.today() - relativedelta(months=settings.recent_months)).isoformat()
     out: list[Source] = []
     seen_ids: set[str] = set()
     for c in candidates:
+        if c.discovered_via == "search_api" and c.candidate_id not in accepted:
+            continue  # found by the search service: used only after a person accepted it
         if (not c.usable or c.trust_score < settings.min_trust_score
                 or c.type_guess not in settings.source_types
                 or c.candidate_id in rejected or c.candidate_id in seen_ids):

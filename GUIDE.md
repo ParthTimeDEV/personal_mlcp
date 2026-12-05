@@ -40,8 +40,9 @@ plants, regulations, competitors' moves. Our program does this automatically:
 5. It can produce a **one-page summary** and a **full report** as PowerPoint or PDF, and a **web app** to look at the
    results and change the settings.
 
-It is plain Python and rules. **No AI model** is used to read, judge or write anything. Everything is explainable:
-every dropped item has a reason code.
+It is plain Python and rules, plus an optional small model that only **chooses which existing sentences to keep as facts**
+(model-assisted selection). **No AI writes text**: nothing is generated, summarised or paraphrased. Everything is explainable:
+every dropped item and every rejected sentence has a reason code.
 
 **Phase 1** was the pipeline (collect, clean, filter, save). **Phase 2** added four things you asked for:
 an **auto scout engine** (finds and checks new sources by itself and switches to other sources when one refuses us),

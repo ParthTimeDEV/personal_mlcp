@@ -130,44 +130,6 @@ def test_blocked_sources_come_from_the_register_and_the_log():
     assert set(got) == {"ir_news", "l"} and "rate_limited_stop" in got["l"]
 
 
-def run_blocked(register, items=(), network=True, requests=None, log=None):
-    requests = [] if requests is None else requests
-    gate = make_gate(web(requests, articles=ARTICLES))
-    return blocked.run_pipeline(register, list(items), log, SETTINGS, gate, "t@example.org", "RUN", network=network,
-                                tickers={"Ingersoll Rand": "IR"}, today=TODAY)
-
-
-def test_agent_finds_coverage_and_official_results_without_touching_the_refused_site():
-    requests: list[str] = []
-    (s,) = run_blocked([src()], [item(1), item(2, company="Other", title="Dryers")], requests=requests).sources
-    assert s.group == "B" and s.company == "Ingersoll Rand"
-    assert [c["url"] for c in s.coverage] == ["https://trade.example/1"]
-    assert [c.channel for c in s.channels] == ["sec_edgar", "gdelt"] and len(s.channels[0].hits) == 2
-    assert "nothing was sent" in s.trace[-2].outcome and "t@example.org" in s.permission_request
-    assert s.recheck_after == "2026-12-30" and not s.retry_next_run
-    assert not any(httpx.URL(u).host.endswith("irco.example") for u in requests)
-
-
-def test_rate_limited_source_is_retried_next_run_and_gets_no_permission_letter():
-    (s,) = run_blocked([src(notes="answered HTTP 429", status="proposed")]).sources
-    assert s.group == "C" and s.retry_next_run and s.permission_request is None and s.channels == []
-
-
-def test_publisher_gets_no_company_lookup_and_no_network_flag_calls_nothing():
-    requests: list[str] = []
-    pub = src("trade_pub", "Plant Weekly", "pw.example", type="trade_news", notes="403")
-    (s,) = run_blocked([pub], requests=requests).sources
-    assert s.company is None and s.channels == [] and requests == []
-    (s,) = run_blocked([src()], network=False, requests=requests).sources
-    assert requests == [] and any("--no-network" in t.outcome for t in s.trace)
-
-
-def test_two_blocked_sites_of_one_company_share_one_lookup():
-    requests: list[str] = []
-    report = run_blocked([src(), src("ir_blog", "Ingersoll Rand Blog", "blog.irco.example")], requests=requests)
-    assert len(report.sources) == 2 and sum("api.gdeltproject.org/api" in u for u in requests) == 1
-
-
 # ---- company scout ----
 
 def envelope(items):
@@ -227,23 +189,6 @@ def test_app_runs_only_our_own_tools_without_a_shell():
     with pytest.raises(ValueError):
         tool_command("os", [])
     assert status_label(item()) == "Not checked" and status_label(scout().items[-1]) in ("Confirmed", "Not confirmed")
-
-
-def test_a_channel_that_asks_us_to_slow_down_is_not_called_again_in_the_run():
-    requests: list[str] = []
-    inner = web(requests)
-
-    def handler(request):
-        if request.url.host == "api.gdeltproject.org" and request.url.path != "/robots.txt":
-            requests.append(str(request.url))
-            return httpx.Response(429)
-        return inner(request)
-
-    second = src("acme_news", "Acme Newsroom", "acme.example")
-    report = blocked.run_pipeline([src(), second], [], None, SETTINGS, make_gate(handler), "t@example.org", "RUN",
-                                  tickers={}, today=TODAY)
-    assert sum("api.gdeltproject.org/api" in u for u in requests) == 1
-    assert "earlier in this run" in report.sources[1].channels[1].status
 
 
 def test_phone_numbers_in_an_address_tag_are_not_an_address():

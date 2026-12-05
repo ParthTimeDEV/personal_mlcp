@@ -54,34 +54,33 @@ with tab_conf:
 with tab_todo:
     show(groups["to_confirm"], "Confirm", "confirmed")
 with tab_block:
-    st.caption("The blocked-sites pipeline sorts each refusal, finds coverage from allowed places (other sources, "
-               "SEC filings, news mentions) and drafts a permission request. It never contacts the blocked site.")
-    if st.button("Run the blocked-sites pipeline", type="primary"):
-        with st.spinner("Working through the blocked sites (a few minutes, 3 seconds between requests)..."):
+    st.caption("For a company whose own website refuses us, the pipeline never opens that website. It gathers what other websites say, "
+               "reads only the ones we may read, and keeps headline and link for the rest. The Blocked page of the website is where "
+               "people mark each story Correct or Wrong.")
+    if st.button("Run the blocked-website pipeline", type="primary"):
+        with st.spinner("Working through the blocked websites (a few minutes, 3 seconds between requests)..."):
             code, output = run_tool("atlas.blocked", [])
         if code != 0:
             st.error("The pipeline stopped with an error.")
             st.code(output[-2000:])
-    reports = []
+    runs = []
     try:
-        reports = sorted(n for n in storage.list_dir("blocked") if n.endswith(".json"))
+        runs = sorted(n.rstrip("/") for n in storage.list_dir("blocked") if n.endswith("/"))
     except Exception as exc:
-        st.info(f"No blocked-sites report yet ({type(exc).__name__}). Press the button above.")
-    if reports:
-        report = storage.read_json(f"blocked/{reports[-1]}")
-        st.write(f"Report for run `{report['run_id']}`: {len(report['sources'])} blocked source(s).")
-        for s in report["sources"]:
-            found = sum(len(c["hits"]) for c in s["channels"])
-            with st.expander(f"{s['name']} · {s['group_name']} · {len(s['coverage'])} from other sources, {found} official"):
-                st.markdown(f"**Next step:** {s['next_step']}  \n**Check again after:** {s['recheck_after']}")
-                for c in s["coverage"]:
-                    st.markdown(f"- {c['title']} ([{c['source']}]({c['url']}))")
-                for ch in s["channels"]:
-                    st.markdown(f"**{ch['channel'].replace('_', ' ')}**: {ch['status'].replace('_', ' ')}")
-                    for h in ch["hits"]:
-                        st.markdown(f"- {h['date'] or ''} [{h['title']}]({h['url']}) ({h['label']})")
-                if s["permission_request"]:
-                    st.text_area("Draft permission request (nothing is sent)", s["permission_request"],
-                                 height=220, key=f"perm_{s['source_id']}")
+        st.info(f"No blocked-website report yet ({type(exc).__name__}). Press the button above.")
+    if runs:
+        files = [n for n in storage.list_dir(f"blocked/{runs[-1]}") if n.endswith(".json")]
+        st.write(f"Latest run `{runs[-1]}`: {len(files)} company report(s).")
+        for name in files:
+            report = storage.read_json(f"blocked/{runs[-1]}/{name}")
+            with st.expander(f"{report['company']} · {len(report['stories'])} stories · {report['credits_used']} credits"):
+                st.markdown(f"**{report['company']}'s website blocked us:** {report['original_url']} (not opened)")
+                for note in report["notes"]:
+                    st.markdown(f"- {note}")
+                for story in report["stories"]:
+                    st.markdown(f"**{story['headline']}** ({story['grade'].replace('_', ' ')}, {story['independent_sites']} independent site(s))")
+                    for g in story["gathered_from"]:
+                        mark = "read" if g["read"] else "not read: " + str(g["why_not_read"]).replace("_", " ")
+                        st.markdown(f"- [{g['name']}]({g['url']}) ({mark})")
     st.divider()
     show(groups["blocked"], None, None)

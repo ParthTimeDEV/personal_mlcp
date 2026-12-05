@@ -41,7 +41,7 @@ def _stages() -> SimpleNamespace:
     from atlas.collect import collect_source
     from atlas.compliance import ComplianceGate, load_register
     from atlas.extract import extract_item
-    from atlas import review
+    from atlas import blocked, review
     from atlas.scout import fallback, settings_store, stories
 
     return SimpleNamespace(
@@ -53,7 +53,78 @@ def _stages() -> SimpleNamespace:
         load_discovery=_load_discovery, load_fact_decisions=review.load_fact_decisions,
         plan_switching=fallback.plan_switching, collect_fallback_items=fallback.collect_fallback_items,
         apply_fallback_labels=fallback.apply_fallback_labels, build_stories=stories.build_stories,
+        run_blocked=blocked.run_blocked, write_blocked=blocked.write_reports, blocked_summaries=blocked.summary_lines,
+        blocked_rows=blocked.source_summaries, blocked_probes=blocked.probe_sources,
+        make_search_client=_make_search_client, load_access=_load_access, load_blocked_reviews=review.load_blocked_reviews,
+        configure_brain=_configure_brain,
     )
+
+
+def _make_search_client(settings: ScoutSettings):
+    """The search client, or None when search is off or the client is not in this copy of the repository."""
+    if not settings.search_enabled:
+        return None
+    from atlas.scout.search import SearchClient
+    return SearchClient(per_run_cap=settings.search_credits_per_run, per_month_cap=settings.search_credits_per_month)
+
+
+def _load_access():
+    from atlas.scout.access import access_verdict
+    return access_verdict
+
+
+def _configure_brain(settings: ScoutSettings) -> None:
+    """Tell the fact brain how to behave. With fact_brain == "rules" the brain module is not even imported."""
+    if settings.fact_brain != "brain":
+        return
+    from atlas import brain  # a missing brain or model stops the run: it is never replaced by the rules silently
+    brain.configure(settings.fact_brain, settings.fact_threshold, settings.fact_candidates_kept, settings.facts_shown)
+
+
+def _run_blocked_stage(st: SimpleNamespace, register: list[Source], outcomes: dict, settings: ScoutSettings, gate,
+                       run_id: str, log: RunLog, search_again: bool, put, sources_by_id: dict) -> tuple[list[Item], list[SourceSummary]]:
+    """B: gather coverage for companies whose own website refuses us. Returns (items that go into the output, summary rows)."""
+    from atlas.review import wrong_story_ids
+
+    items = [i for o in outcomes.values() for i in o.final]
+    client, access, note = None, None, None
+    try:
+        client = st.make_search_client(settings)
+        access = st.load_access() if client is not None else None
+    except ImportError as exc:
+        client, access, note = None, None, f"search not run: {exc}"
+    except Exception as exc:
+        log.errors.append(f"blocked: search could not start: {type(exc).__name__}: {exc}")
+        return [], []
+    reviews = st.load_blocked_reviews()
+    result = st.run_blocked(register, items, log, settings, gate, client, access, run_id, search_again=search_again,
+                            reviews=reviews, no_search=client is None)
+    if not result["companies"] and not result["publishers"]:
+        return [], []
+    for path in st.write_blocked(result, lambda path, obj: put(path, obj)):
+        pass
+    for line in st.blocked_summaries(result):
+        _say(line)
+        log.notes.append(line)
+    if note:
+        log.notes.append(note)
+        _say(f"  {note}")
+    for pub in result["publishers"]:
+        log.notes.append(f"blocked publisher not searched: {pub['name']} (group {pub['group']})")
+
+    wrong = wrong_story_ids(reviews)
+    wrong_items = {i for c in result["companies"] for s in c["stories"] if s["story_id"] in wrong for i in s["item_ids"]}
+    checked = {i: s["review"]["by"] for c in result["companies"] for s in c["stories"]
+               if s["review"]["status"] == "correct" for i in s["item_ids"]}
+    read = [i for i in result["items"] if i.evidence_grade == "read" and i.id not in wrong_items]
+    probes = st.blocked_probes(read)
+    judged = apply_filter(read, {**sources_by_id, **probes}, settings=settings)
+    passed = [i.model_copy(update={"checked_by": checked.get(i.id)}) for i in judged if i.filter and i.filter.passed]
+    per_company = {c["company_id"]: sum(1 for i in passed if i.id in {x for s in c["stories"] for x in s["item_ids"]})
+                   for c in result["companies"]}
+    if wrong_items:
+        log.notes.append(f"blocked: {len(wrong_items)} item(s) left out because a person marked their story wrong")
+    return passed, st.blocked_rows(result, per_company)
 
 
 def _dump(models: list) -> list[dict]:
@@ -300,6 +371,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="ignore the saved settings and use config/scout_settings.yaml")
     parser.add_argument("--no-discovery", action="store_true", help="skip source discovery this run")
     parser.add_argument("--no-fallback", action="store_true", help="do not switch to other sources")
+    parser.add_argument("--no-blocked", action="store_true", help="skip the blocked-website pipeline this run")
+    parser.add_argument("--search-again", action="store_true",
+                        help="blocked-website pipeline: search again instead of using saved results (uses credits)")
     args = parser.parse_args(argv)
 
     before = _local_files()
@@ -326,6 +400,12 @@ def main(argv: list[str] | None = None) -> int:
          f"; regions {'+'.join(settings.regions)}, last {settings.recent_months} months, "
          f"discovery {'on' if settings.discovery_enabled and not args.no_discovery else 'off'}, "
          f"switching {'on' if settings.fallback_enabled else 'off'}.")
+
+    try:
+        st.configure_brain(settings)
+    except Exception as exc:  # a brain that was asked for but cannot start is an error, never a silent switch back to rules
+        print(f"Cannot start: the fact brain is switched on but cannot be loaded: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
 
     register = st.load_register()
     try:
@@ -398,8 +478,19 @@ def main(argv: list[str] | None = None) -> int:
         storage.write_json(f"facts/{sid}/{run_id}.json", _dump(outcomes[sid].passed))
     summaries.extend(switching.rows)
 
+    blocked_items: list[Item] = []
+    if settings.blocked_pipeline_enabled and not args.no_blocked:
+        try:
+            blocked_items, blocked_rows = _run_blocked_stage(st, register, outcomes, settings, gate, run_id, log,
+                                                             args.search_again, put, sources_by_id)
+            summaries.extend(blocked_rows)
+        except Exception as exc:
+            log.errors.append(f"blocked: {type(exc).__name__}: {exc}")
+            _say(f"  blocked ERROR: {type(exc).__name__}: {exc}")
+
     all_passed = [i for o in outcomes.values() for i in o.passed]
     all_passed += [i for i in switching.items if i.filter and i.filter.passed]
+    all_passed += blocked_items
     # Facts the team denied on the Facts screen stay out of the output (they remain in clean/ with their reasons).
     try:
         decisions = getattr(st, "load_fact_decisions", dict)()

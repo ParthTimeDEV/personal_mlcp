@@ -130,9 +130,12 @@ That is about 30 full blocked-company searches a month for free.
 |---|---|
 | A. Allowed website pipeline | built and working |
 | Website (Overview, Search, Facts, Sources, Filters, Report, Companies) | built |
-| Official government filings | built and tried once; not yet pushed to GitHub, not yet on the website |
-| B. Search, headline follow-up, source labels, Correct / Wrong check | **to build** |
-| C. Find more sources button | **to build** (a search connection exists in the code, not yet tried) |
+| Official government filings | built, tried once, pushed to GitHub |
+| B. Blocked-website pipeline (search, headline follow-up, source labels, review file) | built and tested offline; not yet run live (waiting for the Firecrawl key) |
+| Labelling page for the fact brain | built; 300 real sentences loaded |
+| Fact brain (model-assisted selection) | in progress (Sachi) |
+| Website screens for B (Blocked) | in progress (Parth) |
+| C. Find more sources button | in progress (Ragini) |
 | Firecrawl key | to be added to `.env` (never share it in chat or on GitHub) |
 
 ## Next steps

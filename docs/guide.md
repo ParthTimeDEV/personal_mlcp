@@ -20,8 +20,8 @@ assistant so its answers stay accurate.
 > The attached file is the only source of truth. Rules: (1) Use only facts, numbers and names in the file. (2) If
 > something is not in the file, say "not stated in the file" and do not guess. (3) Never invent numbers, dates,
 > accuracy scores or features. (4) Say "proposed" for sources, never "approved": only Atlas Copco approves sources.
-> (5) Do not call the system AI or machine learning. It is rule-based; the only pretrained model is spaCy
-> `en_core_web_sm`, used for privacy scrubbing. (6) Keep the limits and the problems we fixed: honest limits are
+> (5) Do not say AI writes anything. It is rule-based; fact selection may be model-assisted (a small pre-trained model chooses
+> existing sentences and never writes text, off unless switched on). spaCy `en_core_web_sm` is used for privacy scrubbing. (6) Keep the limits and the problems we fixed: honest limits are
 > a strength. (7) Plain spoken English, short sentences, explain any jargon. (8) Write only about the person I name;
 > do not take credit for other people's work. My name is: [YOUR NAME]. My task is: [YOUR TASK].
 
@@ -85,8 +85,9 @@ interface.
 - Only public pages. robots.txt and terms are respected. A refusal is final: no workaround, no mirror, no archive,
   no proxy.
 - Every fact has its source link. Sources are only **proposed**; Atlas Copco approves them.
-- Rule-based on purpose, so every result can be explained. The one pretrained model is spaCy `en_core_web_sm`, used
-  to find personal names so they can be removed.
+- Rule-based on purpose, so every result can be explained. spaCy `en_core_web_sm` finds personal names so they can be removed.
+  Fact selection can be model-assisted: a small English sentence-embedding model plus a small classifier choose existing
+  sentences (never write them), with a reason for every rejected one.
 - **fact** means a neutral or official source states it; **claim** means the company says it about itself. Most
   items are company press releases, so most are claims.
 - Facts, not text: only short facts and links are stored, never article text. Nothing on laptops.
@@ -436,7 +437,7 @@ Page text exists only inside this function. The returned record holds no page te
 8. **Company.** A competitor source gives its own cleaned company name (for example "Kaeser Compressors USA Newsroom"
    becomes "Kaeser Compressors"); otherwise the company comes from the alias list, then from organisation names found by
    spaCy, else none. Never a guess.
-9. **Key facts.** By rules, no AI: sentences with a compressor keyword, a number with a unit or currency, or an event verb
+9. **Key facts.** By rules by default (optionally model-assisted selection, which only chooses these same sentences): sentences with a compressor keyword, a number with a unit or currency, or an event verb
    (announce, launch, acquire, open, expand, partner, certify, award, invest); each at most 200 characters, boilerplate
    (cookie, subscribe, "read more", copyright) removed, the first 3 distinct ones kept.
 10. **Label.** Default `claim`. `fact` only for a government source, or a trade-news source with a reporting pattern

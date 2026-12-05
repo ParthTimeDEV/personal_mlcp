@@ -38,7 +38,7 @@ Read this top to bottom once, then use sections 1, 2, 12 and 13 as your cheat sh
 
 | They care about | Our answer |
 |---|---|
-| Not over-engineered | Input, Engine, Output. Plain Python and rules. No AI model, no graph database, no embeddings |
+| Not over-engineered | Input, Engine, Output. Plain Python and rules. No text-writing AI, no graph database. One small model may choose which existing sentences count as facts |
 | Data not stored locally | Everything goes from memory straight to Databricks. The program checks this itself at the end of every run |
 | Results, not cleverness | A working run today: 5 sources, JSON in Databricks, every item has a link, a date, a reason it passed or failed |
 
@@ -163,7 +163,7 @@ This is a filter on *websites*, not items: status, terms of use, robots.txt. It 
 
 ## 5. What "model" do we use?
 
-**Short answer: no AI model and no large language model (LLM). The pipeline is rules plus plain code.** That was deliberate: Atlas Copco said the earlier design was over-engineered and they want transparent results.
+**Short answer: no large language model (LLM) and no AI that writes text. The pipeline is rules plus plain code; the only model is a small one that chooses which existing sentences to keep as facts (model-assisted selection), and it is switched off unless the team turns it on.** That was deliberate: Atlas Copco said the earlier design was over-engineered and they want transparent results.
 
 There are three small *statistical* components inside the pipeline. If someone asks "so is it machine learning?", this is the honest answer:
 

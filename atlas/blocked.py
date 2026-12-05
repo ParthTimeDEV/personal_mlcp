@@ -1,80 +1,68 @@
-"""The separate pipeline for blocked websites.
+"""The blocked-website pipeline (B).
 
-    python -m atlas.blocked [--run-id RUN_ID] [--no-network]
+For a company whose own website refuses us we never open that website, its archive, its cache or a proxy of it. Instead we ask the
+search service what other websites say about the company, check each result website with the access check, read the ones we may read,
+and keep only the headline and link of the rest. Copies of one story are merged, every story shows where it came from, and a person
+marks it Correct or Wrong.
 
-For every source that was not read it runs a small rule-based agent: observe why it was refused, pick the
-allowed actions for that kind of refusal, carry them out, and record each step (the trace). No language model;
-the rules are the plan. It follows docs/research_blocked_sites_and_agents.md.
+    python -m atlas.blocked [--run-id ID] [--company NAME] [--search-again] [--no-search]
 
-    group  meaning                    allowed actions
-    A      the owner says no          coverage elsewhere, official channels, permission request, monthly re-check
-    B      bot wall (403)             coverage elsewhere, official channels, permission request, monthly re-check
-    C      rate limited (429/503)     coverage elsewhere, retry on the next run (slower), monthly re-check
-    D      technical failure          coverage elsewhere, retry on the next run, monthly re-check
-    E      login or paywall           coverage elsewhere, official channels, licence / permission request
+    group  meaning
+    A      the owner says no (robots.txt or terms)
+    B      bot wall (403) or we were refused from our first request
+    C      rate limited (429 or 503)
+    D      technical failure
+    E      login or paywall
 
-The refused site is never contacted again here: no proxies, archives, caches, CAPTCHA solving or disguise.
-Output: blocked/<run_id>.json in the Volume. Nothing is written to the laptop.
+Output: blocked/<run_id>/<company_id>.json in the Volume (the shape in parent4.md 6.4). Nothing is written to the laptop.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
-from datetime import date, timedelta
-from typing import Optional
+from datetime import date
+from pathlib import Path
+from typing import Callable, Optional
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+import yaml
+from rapidfuzz import fuzz, utils
 
-from atlas.channels import ChannelResult, gdelt_mentions, load_tickers, sec_filings
+from atlas.channels import ChannelHit, load_tickers, sec_filings
+from atlas.clean import normalise_url
 from atlas.compliance import ComplianceGate
-from atlas.models import Item, RunLog, ScoutSettings, Source, WatchEntry, utc_now_iso
-from atlas.scout.fallback import find_matches
+from atlas.models import (
+    BlockedReport, BlockedStory, GatheredFrom, Item, RunLog, ScoutSettings, SearchResult, Source, WatchEntry,
+    make_fingerprint, make_item_id, utc_now_iso,
+)
+from atlas.scout.fallback import _GuardedGate, find_matches, forbidden_reason
+from atlas.scout.stories import build_stories
 
-RECHECK_DAYS = 30
-STOPPED = ("stopped",)  # cache key: channels that asked us to slow down in this run (never a company name)
+ROOT = Path(__file__).resolve().parent.parent
+SITE_PRIORITY = "config/site_priority.yaml"
+COPY_SIMILARITY = 90  # token_set_ratio of title plus first fact: at or above this, two items are copies of one story
+
 GROUP_NAMES = {
     "A": "The owner refuses automated access", "B": "A bot wall blocks us", "C": "We were rate limited",
     "D": "Technical failure", "E": "Content behind a login or paywall",
 }
 NEXT_STEP = {
-    "A": "Ask the owner for written permission. Until then use other allowed channels.",
-    "B": "Do not retry or disguise the client. Ask for access, and use official channels.",
+    "A": "Gather coverage from other websites we may read. Re-check the site's terms next month.",
+    "B": "Do not retry or disguise the client. Gather coverage from other websites.",
     "C": "Try again on the next scheduled run with a longer delay, never within the same run.",
     "D": "Try again on the next run; if it keeps failing, fix the fetch (only where robots.txt and terms allow).",
-    "E": "Use it only under a licence. Ask whether Atlas Copco already holds one.",
+    "E": "Use it only under a licence. Gather coverage from other websites.",
 }
-OFFICIAL_GROUPS = {"A", "B", "E"}
+SOCIAL_DOMAINS = {
+    "linkedin.com", "facebook.com", "x.com", "twitter.com", "instagram.com", "youtube.com", "tiktok.com", "reddit.com",
+    "pinterest.com", "threads.net", "t.me", "whatsapp.com",
+}
+MAX_HEADLINE_CHARS = 200
 
 
-class TraceStep(BaseModel):
-    action: str
-    outcome: str
-
-
-class BlockedSource(BaseModel):
-    source_id: str
-    name: str
-    url: str
-    company: Optional[str] = None
-    group: str
-    group_name: str
-    reasons: list[str] = Field(default_factory=list)
-    next_step: str
-    recheck_after: str
-    retry_next_run: bool = False
-    coverage: list[dict] = Field(default_factory=list)  # items from allowed sources that name the company
-    channels: list[ChannelResult] = Field(default_factory=list)
-    permission_request: Optional[str] = None
-    trace: list[TraceStep] = Field(default_factory=list)
-
-
-class BlockedReport(BaseModel):
-    run_id: str
-    generated_at: str
-    sources: list[BlockedSource]
-
+# ---------- classification (kept from the first version) ----------
 
 def classify(source: Source, reasons: list[str]) -> str:
     """The strictest matching group wins: A, then E, B, C, and D for everything else."""
@@ -108,21 +96,6 @@ def company_of(source: Source, watchlist: list[WatchEntry]) -> Optional[str]:
     return company_from_source_name(source.name)
 
 
-def permission_request(source: Source, user_agent: str, contact: str) -> str:
-    """A short draft for the team to send. Nothing is sent by the program."""
-    return (
-        f"Subject: Permission to read the public news pages of {source.name}\n\n"
-        "Hello,\n\n"
-        "We are a student team at VIT Pune working on a market study for Atlas Copco. We would like to read your "
-        f"public news pages ({source.url}) automatically.\n\n"
-        f"Our program identifies itself as \"{user_agent}\", waits at least 3 seconds between requests, obeys "
-        "robots.txt and stops if asked. It stores only short facts and a link back to your page, never your "
-        "article text, and removes personal data.\n\n"
-        "May we do this? If yes, please tell us which pages and how often.\n\n"
-        f"Thank you,\nGroup 8, VIT Pune\n{contact}\n"
-    )
-
-
 def blocked_sources(register: list[Source], log: Optional[RunLog]) -> list[tuple[Source, list[str]]]:
     """Every source that was not read: refused on its record, refused by the gate, or stopped with nothing."""
     reasons: dict[str, list[str]] = {}
@@ -147,89 +120,396 @@ def blocked_sources(register: list[Source], log: Optional[RunLog]) -> list[tuple
     return [(s, list(dict.fromkeys(reasons[s.source_id]))) for s in register if s.source_id in reasons]
 
 
-def handle(source: Source, reasons: list[str], items: list[Item], settings: ScoutSettings,
-           gate: ComplianceGate, contact: str, tickers: dict[str, str], refused_hosts: list[str],
-           network: bool, cache: dict, today: date) -> BlockedSource:
-    """One blocked source through the agent: classify, then every allowed action, each recorded."""
-    group = classify(source, reasons)
-    company = company_of(source, settings.watchlist)
-    out = BlockedSource(
-        source_id=source.source_id, name=source.name, url=source.url, company=company, group=group,
-        group_name=GROUP_NAMES[group], reasons=reasons, next_step=NEXT_STEP[group],
-        recheck_after=(today + timedelta(days=RECHECK_DAYS)).isoformat(), retry_next_run=group in ("C", "D"))
-    step = lambda action, outcome: out.trace.append(TraceStep(action=action, outcome=outcome))  # noqa: E731
-    step("classify", f"group {group}: {GROUP_NAMES[group]} ({', '.join(reasons)})")
+# ---------- small helpers ----------
 
-    if company is None:
-        step("coverage", "skipped: this is a publisher, not one company's site")
-    else:
-        entry = next((e for e in settings.watchlist if e.name == company), WatchEntry(name=company))
-        out.coverage = [
-            {"title": i.title, "url": i.source_url, "source": i.source_name, "date": i.published_at}
-            for i in items if i.source_id != source.source_id and find_matches(i, [entry])
-        ][:20]
-        step("coverage", f"{len(out.coverage)} item(s) from allowed sources name {company}")
-
-    if company and group in OFFICIAL_GROUPS:
-        if not network:
-            step("official channels", "skipped: --no-network")
-        else:
-            if company not in cache:
-                results = []
-                for channel, call in (
-                    ("sec_edgar", lambda: sec_filings(company, tickers.get(company), gate, today=today)),
-                    ("gdelt", lambda: gdelt_mentions(company, gate, refused_hosts=refused_hosts)),
-                ):
-                    if channel in cache.get(STOPPED, set()):  # it asked us to slow down: no more calls this run
-                        results.append(ChannelResult(channel=channel, company=company,
-                                                     status="skipped: the service asked us to slow down earlier in this run"))
-                        continue
-                    results.append(call())
-                    if "slow down" in results[-1].status:
-                        cache.setdefault(STOPPED, set()).add(channel)
-                cache[company] = results
-            out.channels = cache[company]
-            for ch in out.channels:
-                step(ch.channel, f"{ch.status}: {len(ch.hits)} result(s)")
-
-    if group in OFFICIAL_GROUPS:
-        out.permission_request = permission_request(source, gate.user_agent, contact)
-        step("permission request", "draft written for the team to send; nothing was sent")
-    if out.retry_next_run:
-        step("retry", "marked for the next run; not retried now")
-    step("re-check", f"check robots.txt and terms again after {out.recheck_after}")
-    return out
+def company_id_of(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or "company"
 
 
-def run_pipeline(register: list[Source], items: list[Item], log: Optional[RunLog], settings: ScoutSettings,
-                 gate: ComplianceGate, contact: str, run_id: str, network: bool = True,
-                 tickers: Optional[dict[str, str]] = None, today: Optional[date] = None) -> BlockedReport:
+def _host(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower().removeprefix("www.")
+
+
+def _same_or_sub(host: str, base: str) -> bool:
+    return bool(base) and (host == base or host.endswith("." + base))
+
+
+def load_drop_domains(path: str = SITE_PRIORITY) -> Optional[set[str]]:
+    """Domains never worth reading (forums, shops, market-report sellers...) from config/site_priority.yaml.
+    None when the file does not exist yet (the caller says so in the report's notes)."""
+    p = Path(path) if Path(path).is_absolute() else ROOT / path
+    if not p.exists():
+        return None
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    return {str(d).lower().removeprefix("www.") for d in (data.get("drop_domains") or data.get("drop_list") or [])}
+
+
+def search_failure(exc: Exception) -> Optional[str]:
+    """'budget' or 'unavailable' for the search layer's own errors (by name, so this file needs no import of it), else None."""
+    name = type(exc).__name__
+    return {"SearchBudgetExceeded": "budget", "SearchUnavailable": "unavailable"}.get(name)
+
+
+def _default_reader(source: Source, url: str, gate) -> Optional["object"]:
+    """Read one page through the normal collector's polite fetch (gate check, delay, redirects re-checked)."""
+    from atlas import collect as col
+    from atlas.models import FetchedPage
+
+    try:
+        resp = col._fetch(source, url, gate, gate.client, [])
+    except col._RateLimited:
+        return None
+    if resp is None or "html" not in resp.content_type:
+        return None
+    return FetchedPage(source_id=source.source_id, url=url, final_url=resp.url, status_code=resp.status,
+                       html=col._decode(resp.body, resp.content_type), via="html")
+
+
+def _probe(url: str, today: date) -> Source:
+    domain = _host(url)
+    return Source(source_id=f"found_{hashlib.sha1(domain.encode()).hexdigest()[:10]}", name=domain, url=url, type="trade_news",
+                  access_method="html", robots_status="unknown", terms_status="unknown", vetting_status="working",
+                  status="proposed", review_date=today)
+
+
+def why_not_read(verdict) -> str:
+    """The plain reason a website was not read, in the vocabulary of the report."""
+    if verdict.robots == "disallowed":
+        return "robots"
+    if verdict.terms in ("forbids_automation", "no_terms_page"):
+        return verdict.terms
+    return "error"
+
+
+def _mention_probe(result: SearchResult, company: str) -> Item:
+    """A throwaway Item so the existing whole-word matcher can look at a search result's title and description."""
+    text = result.title.strip()[:MAX_HEADLINE_CHARS]
+    return Item(id="probe", source_id="probe", source_name="probe", source_type="trade_news", source_url=result.url, licence_note="",
+                collected_at="", title=text, key_facts=[(result.description or "")[:MAX_HEADLINE_CHARS]], page_fingerprint="")
+
+
+def probe_sources(items: list[Item], today: Optional[date] = None) -> dict[str, Source]:
+    """The throwaway Source of every website a found item came from, by source id, so the filter can judge those items."""
     today = today or date.today()
+    return {i.source_id: _probe(i.source_url, today) for i in items if i.source_id.startswith("found_")}
+
+
+def source_summaries(result: dict, items_passed: dict[str, int]) -> list:
+    """One row per company in the run's source list: kind 'fallback', standing in for the blocked source."""
+    from atlas.models import SourceSummary
+    rows = []
+    for c in result["companies"]:
+        sites = {g["domain"] for s in c["stories"] for g in s["gathered_from"]}
+        rows.append(SourceSummary(
+            source_id=f"blocked_{c['company_id']}", name=f"{c['company']} (gathered from other websites)", status="blocked",
+            items_collected=sum(len(s["item_ids"]) for s in c["stories"]), items_passed=items_passed.get(c["company_id"], 0),
+            note=f"gathered from {len(sites)} website(s); {c['company']}'s own website was not opened",
+            kind="fallback", fallback_for=c["blocked_source_id"]))
+    return rows
+
+
+def _headline_only(result: SearchResult, company: str, source_id: str, blocked_original: Optional[str], now: str) -> Item:
+    title = result.title.strip()[:MAX_HEADLINE_CHARS]
+    return Item(
+        id=make_item_id(result.url), source_id=f"found_{result.domain}", source_name=result.domain, source_type="trade_news",
+        source_url=result.url, licence_note="Headline and link only; the page was not read", collected_at=now,
+        published_at=(result.date_hint or None), title=title, company=company, key_facts=[], label="claim",
+        page_fingerprint=make_fingerprint(title), via_fallback=True, fallback_for=source_id, watch_matches=[company],
+        evidence_grade="headline_only", blocked_original_url=blocked_original)
+
+
+def _official_item(hit: ChannelHit, company: str, source_id: str, now: str) -> Item:
+    title = hit.title[:MAX_HEADLINE_CHARS]
+    return Item(
+        id=make_item_id(hit.url), source_id="sec_edgar", source_name="SEC EDGAR", source_type="government", source_url=hit.url,
+        licence_note="Public filing; facts and links only", collected_at=now, published_at=hit.date, title=title, company=company,
+        key_facts=[title], label="fact", page_fingerprint=make_fingerprint(title), via_fallback=True, fallback_for=source_id,
+        watch_matches=[company], evidence_grade="official")
+
+
+def _copy_key(item: Item) -> str:
+    return " ".join([item.title or "", item.key_facts[0] if item.key_facts else ""])
+
+
+def _copy_groups(items: list[Item]) -> list[list[Item]]:
+    """Items that are copies of one another (same text on several websites) grouped together."""
+    groups: list[list[Item]] = []
+    for item in items:
+        for group in groups:
+            if fuzz.token_set_ratio(_copy_key(item), _copy_key(group[0]), processor=utils.default_process) >= COPY_SIMILARITY:
+                group.append(item)
+                break
+        else:
+            groups.append([item])
+    return groups
+
+
+def _grade(items: list[Item]) -> str:
+    grades = {i.evidence_grade for i in items}
+    return "official" if "official" in grades else "read" if "read" in grades else "headline_only"
+
+
+# ---------- the pipeline ----------
+
+def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog], settings: ScoutSettings,
+                gate: ComplianceGate, client, access: Callable, run_id: str, *,
+                collect: Optional[Callable] = None, extract: Optional[Callable] = None, sec: Optional[Callable] = None,
+                search_again: bool = False, today: Optional[date] = None, only_company: Optional[str] = None,
+                tickers: Optional[dict[str, str]] = None, drop_domains: Optional[set[str]] = None,
+                reviews: Optional[dict[str, dict]] = None, no_search: bool = False) -> dict:
+    """Gather coverage for every company whose own website refused us.
+
+    client   search client (`.search(query, limit, purpose, use_saved)`), or None for "no search"
+    access   callable (url, gate) -> AccessVerdict; decides whether a result website may be read
+    collect  callable (probe_source, url, gate) -> FetchedPage | None   (default: the collector's polite single-page read)
+    extract  callable (page, probe_source) -> Item                       (default: atlas.extract.extract_item)
+
+    Returns {"run_id", "generated_at", "companies": [BlockedReport dicts], "publishers": [...], "items": [Item], "credits_used": int}.
+    """
+    today = today or date.today()
+    now = utc_now_iso()
+    if extract is None:
+        from atlas.extract import extract_item as extract
+    collect = collect or _default_reader
+    sec = sec or sec_filings
     tickers = load_tickers() if tickers is None else tickers
-    targets = blocked_sources(register, log)
-    refused_hosts = sorted({(urlsplit(s.url).hostname or "").removeprefix("www.") for s, _ in targets})
-    cache: dict = {}  # one lookup per company, however many of its sources are blocked
-    return BlockedReport(run_id=run_id, generated_at=utc_now_iso(), sources=[
-        handle(s, why, items, settings, gate, contact, tickers, refused_hosts, network, cache, today)
-        for s, why in targets
-    ])
+    drop = load_drop_domains() if drop_domains is None else drop_domains
+    reviews = reviews or {}
+
+    by_company: dict[str, list[tuple[Source, list[str]]]] = {}
+    publishers: list[dict] = []
+    for source, why in blocked_sources(register, log):
+        company = company_of(source, settings.watchlist)
+        if company is None:
+            publishers.append({"source_id": source.source_id, "name": source.name, "url": source.url,
+                               "group": classify(source, why), "reasons": why,
+                               "note": "A publisher, not one company's site: listed as blocked, not searched."})
+            continue
+        if only_company and company.casefold() != only_company.casefold():
+            continue
+        by_company.setdefault(company, []).append((source, why))
+
+    all_items: list[Item] = []
+    companies: list[dict] = []
+    credits_total = 0
+    stop_search = False
+    for company, blocked_list in by_company.items():
+        primary, primary_why = blocked_list[0]
+        groups = sorted({classify(s, w) for s, w in blocked_list})
+        blocked_hosts = sorted({h for s, _ in blocked_list for u in (s.url, s.feed_url) if u for h in [_host(u)] if h})
+        notes: list[str] = []
+        queries: list[str] = []
+        credits = 0
+        company_items: list[Item] = []
+        # (title, url, domain, read?, item id, why_not_read) for every website that told us something
+        trail: list[dict] = []
+        guarded = _GuardedGate(gate, blocked_hosts, set())
+
+        def entry_for(name: str) -> WatchEntry:
+            return next((e for e in settings.watchlist if e.name == name), WatchEntry(name=name))
+
+        if drop is None:
+            notes.append(f"{SITE_PRIORITY} was not found, so the drop list of unwanted websites was not applied.")
+        drop_set = drop or set()
+
+        # 1. official filings
+        filings = sec(company, tickers.get(company), gate, today=today)
+        for hit in filings.hits:
+            company_items.append(_official_item(hit, company, primary.source_id, now))
+        notes.append(f"SEC filings: {filings.status}" + (f" ({len(filings.hits)} found)" if filings.hits else ""))
+
+        # 2. search other websites
+        results: list[tuple[SearchResult, Optional[str]]] = []
+        if no_search or client is None or not settings.search_enabled:
+            why = "turned off in this run" if no_search else "no search client" if client is None else "search is switched off in the settings"
+            notes.append(f"Search not run: {why}. Only official filings were gathered.")
+        elif stop_search:
+            notes.append("Search not run: the search service was unavailable or over budget earlier in this run.")
+        else:
+            seen_urls: set[str] = set()
+            original_for_title: dict[str, str] = {}
+
+            def do_search(query: str) -> list[SearchResult]:
+                nonlocal credits, stop_search
+                if stop_search:
+                    return []
+                try:
+                    response = client.search(query, limit=10, purpose="blocked", use_saved=not search_again)
+                except Exception as exc:
+                    kind = search_failure(exc)
+                    if kind is None:
+                        raise
+                    stop_search = True
+                    notes.append("Search stopped: the credit limit would be passed." if kind == "budget"
+                                 else f"Search stopped: the service is unavailable ({exc}).")
+                    return []
+                queries.append(query)
+                credits += 0 if response.from_cache else response.credits_used
+                return response.results
+
+            first: list[SearchResult] = []
+            for query in (f'"{company}" news', f'"{company}" announces', f'"{company}" press release'):
+                first += do_search(query)
+
+            def collect_results(batch: list[SearchResult]) -> None:
+                for r in batch:
+                    key = normalise_url(r.url)
+                    if key in seen_urls:
+                        continue
+                    seen_urls.add(key)
+                    results.append((r, None))
+
+            headlines: list[SearchResult] = []
+            for r in first:
+                host = _host(r.url)
+                if any(_same_or_sub(host, b) for b in blocked_hosts):
+                    original_for_title.setdefault(r.title.strip().lower(), r.url)  # the blocked page itself: never opened
+                    continue
+                if host in drop_set or _same_or_sub(host, "web.archive.org"):
+                    continue
+                headlines.append(r)
+            collect_results(first)
+            for r in headlines[:settings.blocked_headlines_per_company]:
+                collect_results(do_search(r.title))
+            results = [(r, original_for_title.get(r.title.strip().lower())) for r, _ in results]
+        credits_total += credits
+
+        # 3. judge each result website, read the allowed ones
+        pages_read = 0
+        for r, original in results:
+            host = _host(r.url)
+            if any(_same_or_sub(host, b) for b in blocked_hosts):
+                continue  # the blocked website's own page: never opened, never listed as a source
+            if forbidden_reason(r.url, blocked_hosts):
+                continue  # an archive, cache or proxy route to it
+            if host in drop_set:
+                continue
+            if any(_same_or_sub(host, s) for s in SOCIAL_DOMAINS):
+                company_items.append(_headline_only(r, company, primary.source_id, original, now))
+                trail.append({"title": r.title, "url": r.url, "domain": host, "item_id": company_items[-1].id,
+                              "read": False, "why": "social_media"})
+                continue
+            if not find_matches(_mention_probe(r, company), [entry_for(company)]):
+                continue  # the result does not even mention the company
+            verdict = access(r.url, gate)
+            if verdict.allowed and pages_read < settings.blocked_pages_per_company:
+                probe = _probe(r.url, today)
+                page = collect(probe, r.url, guarded)
+                pages_read += 1
+                if page is None:
+                    company_items.append(_headline_only(r, company, primary.source_id, original, now))
+                    trail.append({"title": r.title, "url": r.url, "domain": host, "item_id": company_items[-1].id,
+                                  "read": False, "why": "error"})
+                    continue
+                try:
+                    item = extract(page, probe)
+                except Exception:
+                    company_items.append(_headline_only(r, company, primary.source_id, original, now))
+                    trail.append({"title": r.title, "url": r.url, "domain": host, "item_id": company_items[-1].id,
+                                  "read": False, "why": "error"})
+                    continue
+                if not find_matches(item, [entry_for(company)]):
+                    continue  # the page does not name the company: not about it
+                item = item.model_copy(update={
+                    "via_fallback": True, "fallback_for": primary.source_id, "watch_matches": [company],
+                    "evidence_grade": "read", "blocked_original_url": original, "company": item.company or company})
+                company_items.append(item)
+                trail.append({"title": item.title or r.title, "url": r.url, "domain": host, "item_id": item.id, "read": True, "why": None})
+            else:
+                why = why_not_read(verdict)
+                if verdict.allowed:
+                    notes.append(f"Page limit reached ({settings.blocked_pages_per_company}); the rest are headline and link only.")
+                company_items.append(_headline_only(r, company, primary.source_id, original, now))
+                trail.append({"title": r.title, "url": r.url, "domain": host, "item_id": company_items[-1].id,
+                              "read": False, "why": why})
+
+        # 4. build stories; copies of one article (same text on several websites) always share one story
+        company_items, clusters = build_stories(company_items)
+        for group in _copy_groups(company_items):
+            lead_story = group[0].story_id
+            for member in group[1:]:
+                member.story_id = lead_story
+        trail_by_item = {t["item_id"]: t for t in trail}
+        members_of: dict[str, list[Item]] = {}
+        for item in company_items:
+            members_of.setdefault(item.story_id, []).append(item)
+        order = [c.story_id for c in clusters if c.story_id in members_of]
+        order += [sid for sid in members_of if sid not in order]
+        headlines = {c.story_id: c.headline for c in clusters}
+        stories: list[BlockedStory] = []
+        for story_id in order:
+            members = sorted(members_of[story_id], key=lambda i: (i.published_at or "9999-99-99", i.id))
+            copy_groups = _copy_groups(members)
+            lead = members[0]
+            domains = list(dict.fromkeys(_host(i.source_url) for i in members))
+            gathered: list[GatheredFrom] = []
+            for m in members:
+                t = trail_by_item.get(m.id)
+                readable = m.evidence_grade in ("official", "read")
+                gathered.append(GatheredFrom(
+                    name=m.source_name, url=m.source_url, domain=_host(m.source_url), read=readable,
+                    item_id=m.id if readable else None, why_not_read=None if readable else (t or {}).get("why")))
+            review = reviews.get(story_id)
+            stories.append(BlockedStory(
+                story_id=story_id, headline=lead.title or headlines.get(story_id) or "(no title)", headline_url=lead.source_url,
+                grade=_grade(members), gathered_from=gathered, also_reported_by=[d for d in domains if d != _host(lead.source_url)],
+                independent_sites=len(copy_groups), item_ids=[i.id for i in members],
+                **({"review": review} if review else {})))
+        if not stories:
+            notes.append("No coverage found: the searches returned nothing we may use.")
+        report = BlockedReport(
+            company=company, company_id=company_id_of(company), blocked_source_id=primary.source_id,
+            blocked_group=groups[0], original_url=primary.url, searched_at=now,
+            queries=queries, credits_used=credits, notes=notes, stories=stories)
+        companies.append(report.model_dump(mode="json"))
+        all_items.extend(company_items)
+
+    return {"run_id": run_id, "generated_at": now, "companies": companies, "publishers": publishers,
+            "items": all_items, "credits_used": credits_total}
 
 
-def report_path(run_id: str) -> str:
-    return f"blocked/{run_id}.json"
+def report_path(run_id: str, company_id: str) -> str:
+    return f"blocked/{run_id}/{company_id}.json"
+
+
+def write_reports(result: dict, write: Callable[[str, object], None]) -> list[str]:
+    """Write one file per company; returns the paths."""
+    paths = []
+    for report in result["companies"]:
+        path = report_path(result["run_id"], report["company_id"])
+        write(path, report)
+        paths.append(path)
+    return paths
+
+
+def summary_lines(result: dict) -> list[str]:
+    lines = []
+    for c in result["companies"]:
+        grades = [s["grade"] for s in c["stories"]]
+        parts = ", ".join(f"{grades.count(g)} {g.replace('_', ' ')}" for g in ("official", "read", "headline_only") if grades.count(g))
+        lines.append(f"Blocked: {c['company']} -> {len(grades)} stories" + (f" ({parts})" if parts else "") + f", {c['credits_used']} credits")
+    return lines
+
+
+# ---------- command line ----------
+
+def _no_access(url, gate):
+    raise RuntimeError("the access check is not available, so no search result can be judged")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m atlas.blocked")
     parser.add_argument("--run-id", help="the run whose refusals and items to use (default: the latest)")
-    parser.add_argument("--no-network", action="store_true", help="classify and draft only; call no official channel")
+    parser.add_argument("--company", help="only this company")
+    parser.add_argument("--search-again", action="store_true", help="search again instead of using saved results (uses credits)")
+    parser.add_argument("--no-search", action="store_true", help="official filings and classification only; no search")
     args = parser.parse_args(argv)
 
     from atlas import storage
     from atlas.compliance import load_register
     from atlas.models import OutputEnvelope
+    from atlas.review import load_blocked_reviews
     from atlas.scout.settings_store import load_settings
-    from atlas.settings import get_settings
     from atlas.storage_check import _local_files
 
     before = _local_files()
@@ -243,19 +523,36 @@ def main(argv: list[str] | None = None) -> int:
     envelope = OutputEnvelope.model_validate(storage.read_json(f"output/poc_{run_id}.json"))
     raw_log = storage.read_json_or_none(f"logs/{run_id}.json")
     log = RunLog.model_validate(raw_log) if raw_log else None
+    settings = load_settings()
     register = load_register()
     gate = ComplianceGate(register)
-    print(f"Blocked-sites pipeline for run {run_id}...", flush=True)
-    report = run_pipeline(register, envelope.items, log, load_settings(), gate,
-                          get_settings().contact_email, run_id, network=not args.no_network)
-    storage.write_json(report_path(run_id), report.model_dump(mode="json"))
-    for s in report.sources:
-        hits = sum(len(c.hits) for c in s.channels)
-        print(f"\n{s.source_id}  [group {s.group}: {s.group_name}]")
-        for t in s.trace:
-            print(f"    {t.action}: {t.outcome}")
-        print(f"    next step: {s.next_step}  (coverage {len(s.coverage)}, official results {hits})")
-    print(f"\n{len(report.sources)} blocked source(s). Written to Databricks: {report_path(run_id)}")
+
+    client = None
+    if settings.search_enabled and not args.no_search:
+        try:
+            from atlas.scout.search import SearchClient
+            client = SearchClient(per_run_cap=settings.search_credits_per_run, per_month_cap=settings.search_credits_per_month)
+        except ImportError:
+            print("The search client (atlas/scout/search.py) is not in this copy of the repository yet.", file=sys.stderr)
+    try:
+        from atlas.scout.access import access_verdict as access
+    except ImportError:
+        access = None
+    if client is not None and access is None:
+        print("The access check (atlas/scout/access.py) is not in this copy of the repository yet; no search results can be judged.",
+              file=sys.stderr)
+        client = None
+
+    print(f"Blocked-website pipeline for run {run_id}...", flush=True)
+    result = run_blocked(register, envelope.items, log, settings, gate, client, access or _no_access, run_id,
+                         search_again=args.search_again, only_company=args.company, reviews=load_blocked_reviews(),
+                         no_search=args.no_search or client is None)
+    for path in write_reports(result, storage.write_json):
+        print("written:", path)
+    for line in summary_lines(result):
+        print(line)
+    for p in result["publishers"]:
+        print(f"Blocked publisher (not searched): {p['name']} (group {p['group']})")
     new_local = sorted(_local_files() - before)
     print(f"local data check: {'PASS' if not new_local else 'FAIL ' + str(new_local)}")
     return 0 if not new_local else 1

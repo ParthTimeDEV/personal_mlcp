@@ -18,3 +18,8 @@ python-pptx
 reportlab
 matplotlib
 streamlit
+tokenizers
+huggingface_hub
+onnxruntime
+numpy
+psutil

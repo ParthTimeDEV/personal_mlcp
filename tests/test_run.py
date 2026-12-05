@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from atlas import blocked
 from atlas import run as run_mod
 from atlas.models import (
     Candidate, CleanResult, CollectResult, FetchedPage, GateDecision, Item, OutputEnvelope, Refusal,
@@ -87,6 +88,16 @@ def install_stages(monkeypatch, sources, pages_per_source=2, extract=None, colle
         collect_fallback_items=fallback.collect_fallback_items,
         apply_fallback_labels=fallback.apply_fallback_labels,
         build_stories=stories.build_stories,
+        # stage 4 hooks: by default the blocked pipeline finds nothing and the brain is not asked for
+        configure_brain=lambda settings: None,
+        make_search_client=lambda settings: None,
+        load_access=lambda: None,
+        load_blocked_reviews=dict,
+        run_blocked=lambda *a, **k: {"run_id": "r", "generated_at": "t", "companies": [], "publishers": [], "items": [], "credits_used": 0},
+        write_blocked=blocked.write_reports,
+        blocked_summaries=blocked.summary_lines,
+        blocked_rows=blocked.source_summaries,
+        blocked_probes=blocked.probe_sources,
     )
     for key, value in extra.items():
         setattr(stages, key, value)
@@ -493,3 +504,110 @@ def test_denied_facts_are_left_out_of_the_output_but_kept_in_clean(monkeypatch, 
     (clean_path,) = paths_of(writes, "clean/")
     assert len(writes[clean_path]) == 1
     assert "left out because the team denied" in capsys.readouterr().out
+
+
+# ---- stage 4: the blocked-website pipeline and the fact brain ----
+
+def blocked_result(read_item=None, wrong_story=False, checked=False):
+    """What run_blocked returns for one company with one read story (and optionally a person's review)."""
+    items = [read_item] if read_item else []
+    review = {"status": "wrong" if wrong_story else "correct" if checked else "waiting", "by": "Parth" if (wrong_story or checked) else None, "at": None}
+    stories = [{"story_id": "s1", "headline": "h", "headline_url": "https://x.example/1", "grade": "read",
+                "gathered_from": [{"name": "X", "url": "https://x.example/1", "domain": "x.example", "read": True,
+                                   "item_id": read_item.id if read_item else None, "why_not_read": None}],
+                "also_reported_by": [], "independent_sites": 1, "item_ids": [i.id for i in items], "review": review}]
+    company = {"company": "Acme", "company_id": "acme", "blocked_source_id": "src_bad", "blocked_group": "A", "original_url": "https://bad.example",
+               "searched_at": "t", "queries": [], "credits_used": 4, "notes": [], "stories": stories}
+    return {"run_id": "r", "generated_at": "t", "companies": [company], "publishers": [], "items": items, "credits_used": 4}
+
+
+def found_item(n=1):
+    return Item(id=f"f{n:011d}", source_id="found_abc", source_name="x.example", source_type="trade_news",
+                source_url=f"https://x.example/{n}", licence_note="x", collected_at="t",
+                published_at=(date.today() - timedelta(days=5)).isoformat(), title="Acme compressor news",
+                key_facts=["Acme opened a plant."], page_fingerprint="p", matched_keywords=["compressor"], mentions_us_location=True,
+                via_fallback=True, fallback_for="src_bad", evidence_grade="read")
+
+
+def test_default_settings_give_todays_output_when_the_blocked_pipeline_finds_nothing(monkeypatch, writes):
+    install_stages(monkeypatch, [make_source("src_a")])
+    assert run_mod.main([]) == 0
+    (output_path,) = paths_of(writes, "output/")
+    envelope = OutputEnvelope.model_validate(writes[output_path])
+    assert [s.kind for s in envelope.sources] == ["registered"] and paths_of(writes, "blocked/") == []
+    assert all(i.evidence_grade is None and i.fact_candidates == [] for i in envelope.items)
+
+
+def test_blocked_on_writes_one_file_per_company_adds_read_items_and_a_source_row(monkeypatch, writes, capsys):
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=lambda *a, **k: blocked_result(found_item()))
+    assert run_mod.main([]) == 0
+    assert len(paths_of(writes, "blocked/")) == 1 and paths_of(writes, "blocked/")[0].endswith("/acme.json")
+    (output_path,) = paths_of(writes, "output/")
+    envelope = OutputEnvelope.model_validate(writes[output_path])
+    assert any(i.evidence_grade == "read" for i in envelope.items)
+    row = next(s for s in envelope.sources if s.source_id == "blocked_acme")
+    assert row.kind == "fallback" and row.fallback_for == "src_bad" and "1 website" in row.note
+    assert "Blocked: Acme -> 1 stories (1 read), 4 credits" in capsys.readouterr().out
+
+
+def test_blocked_off_by_setting_or_flag_calls_nothing(monkeypatch, writes):
+    def boom(*a, **k):
+        raise AssertionError("the blocked pipeline must not run")
+    install_stages(monkeypatch, [make_source("src_a")], settings=ScoutSettings(blocked_pipeline_enabled=False), run_blocked=boom)
+    assert run_mod.main([]) == 0
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=boom)
+    assert run_mod.main(["--no-blocked"]) == 0
+
+
+def test_a_story_marked_wrong_is_left_out_and_one_marked_correct_says_who_checked_it(monkeypatch, writes):
+    item = found_item()
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=lambda *a, **k: blocked_result(item, wrong_story=True),
+                   load_blocked_reviews=lambda: {"s1": {"status": "wrong", "by": "Parth", "at": "t"}})
+    run_mod.main([])
+    envelope = OutputEnvelope.model_validate(writes[paths_of(writes, "output/")[0]])
+    assert not any(i.evidence_grade == "read" for i in envelope.items)
+    writes.clear()
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=lambda *a, **k: blocked_result(item, checked=True))
+    run_mod.main([])
+    envelope = OutputEnvelope.model_validate(writes[paths_of(writes, "output/")[0]])
+    assert [i.checked_by for i in envelope.items if i.evidence_grade == "read"] == ["Parth"]
+
+
+def test_search_again_is_passed_on(monkeypatch, writes):
+    seen = {}
+    def fake(*a, **k):
+        seen.update(k)
+        return blocked_result()
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=fake)
+    run_mod.main(["--search-again"])
+    assert seen["search_again"] is True
+
+
+def test_an_error_in_the_blocked_stage_is_an_error_but_does_not_lose_the_rest(monkeypatch, writes):
+    def boom(*a, **k):
+        raise RuntimeError("search exploded")
+    install_stages(monkeypatch, [make_source("src_a")], run_blocked=boom)
+    assert run_mod.main([]) == 1
+    (log_path,) = paths_of(writes, "logs/")
+    assert any("search exploded" in e for e in writes[log_path]["errors"]) and paths_of(writes, "output/")
+
+
+def test_the_brain_is_configured_from_the_settings_and_a_missing_brain_stops_the_run(monkeypatch, writes, capsys):
+    calls = []
+    install_stages(monkeypatch, [make_source("src_a")], settings=ScoutSettings(fact_brain="brain", fact_threshold=0.7),
+                   configure_brain=lambda settings: calls.append((settings.fact_brain, settings.fact_threshold)))
+    assert run_mod.main([]) == 0 and calls == [("brain", 0.7)]
+
+    def missing(settings):
+        raise ModuleNotFoundError("atlas.brain")
+    writes.clear()
+    install_stages(monkeypatch, [make_source("src_a")], settings=ScoutSettings(fact_brain="brain"), configure_brain=missing)
+    assert run_mod.main([]) == 1 and paths_of(writes, "output/") == []
+    assert "fact brain is switched on but cannot be loaded" in capsys.readouterr().err
+
+
+def test_with_the_rules_the_brain_module_is_never_imported(monkeypatch):
+    import sys
+    sys.modules.pop("atlas.brain", None)
+    run_mod._configure_brain(ScoutSettings(fact_brain="rules"))
+    assert "atlas.brain" not in sys.modules

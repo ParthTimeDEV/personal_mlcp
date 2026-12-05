@@ -23,6 +23,7 @@ from io import BytesIO
 from typing import Literal, Optional
 from xml.sax.saxutils import escape, quoteattr
 
+from atlas.own_brands import is_own_brand
 from atlas.models import Item, OutputEnvelope
 from atlas.report.build import EVENT_LABELS, PREPARED_FOR, check_personal_data, truncate
 
@@ -58,7 +59,7 @@ class OnePager:
 
 
 def _is_own(item: Item) -> bool:
-    return (item.company or "").casefold().startswith(ATLAS_COPCO)
+    return is_own_brand(item.company)
 
 
 def _clean(text: Optional[str]) -> bool:

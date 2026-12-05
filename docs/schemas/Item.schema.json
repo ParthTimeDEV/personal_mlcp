@@ -138,6 +138,18 @@
       "default": null,
       "title": "Blocked Original Url"
     },
+    "checked_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Checked By"
+    },
     "collected_at": {
       "title": "Collected At",
       "type": "string"

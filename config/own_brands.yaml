@@ -1,0 +1,9 @@
+# Atlas Copco and its own compressor brands. News about these is "Atlas Copco's own news": it is still read,
+# but it is left out of the competitor lists and the brief. Matching is whole-name, case-insensitive, on the
+# company name found for an item. Add a brand here when the team confirms it belongs to Atlas Copco.
+own_brands:
+  - Atlas Copco
+  - Quincy Compressor        # confirmed by the team (the Quincy source belongs to Atlas Copco)
+  - CompAir                  # to be confirmed by the team
+  - Chicago Pneumatic        # to be confirmed by the team
+  - Leroi                    # to be confirmed by the team

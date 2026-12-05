@@ -221,6 +221,7 @@ class Item(BaseModel):
     fact_model: Optional[str] = None  # e.g. "fact_scorer_v1"; None = chosen by the rules
     evidence_grade: Optional[EvidenceGrade] = None
     blocked_original_url: Optional[str] = None  # the blocked page we never opened
+    checked_by: Optional[str] = None  # a person marked this blocked-website story correct
 
 
 class Validation(BaseModel):
@@ -414,6 +415,7 @@ class CompanyProfile(BaseModel):
     images: list[CompanyImage] = Field(default_factory=list)
     profile_status: str = "not read yet"  # what happened when the website was read (or why it was not)
     profile_fetched_at: Optional[str] = None
+    is_own_brand: bool = False  # Atlas Copco or one of its brands: left out of competitor lists
 
 
 class CompanyIndex(BaseModel):
