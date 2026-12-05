@@ -1,0 +1,13 @@
+{
+  "labeller": "parth",
+  "pool_id": "pool_sample",
+  "guide_version": 1,
+  "exported_at": "2026-12-08T10:00:00Z",
+  "labels": [
+    {"id": "r_0001", "label": "good", "bad_reason": null, "labelled_at": "2026-12-08T09:50:00Z"},
+    {"id": "r_0002", "label": "bad", "bad_reason": "question", "labelled_at": "2026-12-08T09:50:20Z"},
+    {"id": "r_0012", "label": "bad", "bad_reason": "no_detail", "labelled_at": "2026-12-08T09:51:00Z"},
+    {"id": "r_0013", "label": "bad", "bad_reason": "off_topic", "labelled_at": "2026-12-08T09:51:20Z"},
+    {"id": "r_0014", "label": "good", "bad_reason": null, "labelled_at": "2026-12-08T09:51:40Z"}
+  ]
+}
