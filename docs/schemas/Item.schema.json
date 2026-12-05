@@ -1,0 +1,508 @@
+{
+  "$defs": {
+    "FactCandidate": {
+      "description": "One sentence the fact brain looked at, with its score and why it was kept or not.",
+      "properties": {
+        "kept": {
+          "default": false,
+          "title": "Kept",
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "text": {
+          "maxLength": 200,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "FactCandidate",
+      "type": "object"
+    },
+    "FilterResult": {
+      "properties": {
+        "compressor_related": {
+          "title": "Compressor Related",
+          "type": "boolean"
+        },
+        "credible_source": {
+          "title": "Credible Source",
+          "type": "boolean"
+        },
+        "date_missing": {
+          "default": false,
+          "title": "Date Missing",
+          "type": "boolean"
+        },
+        "north_america": {
+          "title": "North America",
+          "type": "boolean"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "recent": {
+          "title": "Recent",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "compressor_related",
+        "north_america",
+        "credible_source",
+        "recent",
+        "passed"
+      ],
+      "title": "FilterResult",
+      "type": "object"
+    },
+    "Validation": {
+      "description": "Confirmed / Not confirmed, with the rule that decided it and the links that back it.",
+      "properties": {
+        "criteria_met": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Criteria Met",
+          "type": "array"
+        },
+        "evidence_urls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Urls",
+          "type": "array"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "status": {
+          "default": "not_confirmed",
+          "enum": [
+            "confirmed",
+            "not_confirmed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "title": "Validation",
+      "type": "object"
+    }
+  },
+  "description": "One evidence record. Built by extract (filter=None), tidied by clean, judged by filter.",
+  "properties": {
+    "blocked_original_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Blocked Original Url"
+    },
+    "collected_at": {
+      "title": "Collected At",
+      "type": "string"
+    },
+    "company": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Company"
+    },
+    "company_confidence": {
+      "anyOf": [
+        {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Company Confidence"
+    },
+    "company_evidence": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Company Evidence"
+    },
+    "company_method": {
+      "anyOf": [
+        {
+          "enum": [
+            "competitor_source",
+            "alias_list",
+            "ticker",
+            "about_section",
+            "headline",
+            "structured_data",
+            "org_mentions"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Company Method"
+    },
+    "event_type": {
+      "anyOf": [
+        {
+          "enum": [
+            "product_launch",
+            "acquisition",
+            "investment_expansion",
+            "partnership",
+            "regulation_standard",
+            "appointment",
+            "award",
+            "event",
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Event Type"
+    },
+    "evidence_grade": {
+      "anyOf": [
+        {
+          "enum": [
+            "official",
+            "read",
+            "headline_only"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evidence Grade"
+    },
+    "fact_candidates": {
+      "items": {
+        "$ref": "#/$defs/FactCandidate"
+      },
+      "title": "Fact Candidates",
+      "type": "array"
+    },
+    "fact_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fact Model"
+    },
+    "fallback_for": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fallback For"
+    },
+    "filter": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilterResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "headings": {
+      "items": {
+        "maxLength": 120,
+        "type": "string"
+      },
+      "title": "Headings",
+      "type": "array"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Image Url"
+    },
+    "industrial_hint": {
+      "default": false,
+      "title": "Industrial Hint",
+      "type": "boolean"
+    },
+    "key_facts": {
+      "items": {
+        "maxLength": 200,
+        "type": "string"
+      },
+      "title": "Key Facts",
+      "type": "array"
+    },
+    "label": {
+      "default": "claim",
+      "enum": [
+        "fact",
+        "claim"
+      ],
+      "title": "Label",
+      "type": "string"
+    },
+    "licence_note": {
+      "title": "Licence Note",
+      "type": "string"
+    },
+    "matched_keywords": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Matched Keywords",
+      "type": "array"
+    },
+    "mentions_us_location": {
+      "default": false,
+      "title": "Mentions Us Location",
+      "type": "boolean"
+    },
+    "page_fingerprint": {
+      "title": "Page Fingerprint",
+      "type": "string"
+    },
+    "personal_data_removed": {
+      "default": false,
+      "title": "Personal Data Removed",
+      "type": "boolean"
+    },
+    "product": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Product"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published At"
+    },
+    "region": {
+      "anyOf": [
+        {
+          "enum": [
+            "US",
+            "CA",
+            "MX"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Region"
+    },
+    "source_id": {
+      "title": "Source Id",
+      "type": "string"
+    },
+    "source_name": {
+      "title": "Source Name",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "competitor",
+        "trade_news",
+        "government"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "source_url": {
+      "title": "Source Url",
+      "type": "string"
+    },
+    "story_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Story Id"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary"
+    },
+    "technology": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Technology"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "validation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Validation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "via_fallback": {
+      "default": false,
+      "title": "Via Fallback",
+      "type": "boolean"
+    },
+    "watch_matches": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Watch Matches",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "source_id",
+    "source_name",
+    "source_type",
+    "source_url",
+    "licence_note",
+    "collected_at",
+    "page_fingerprint"
+  ],
+  "title": "Item",
+  "type": "object"
+}

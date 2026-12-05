@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "PredictionItem": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "keep": {
+          "title": "Keep",
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "score",
+        "keep"
+      ],
+      "title": "PredictionItem",
+      "type": "object"
+    }
+  },
+  "description": "labelling/predictions/<model>.json, written by the brain and by the rules baseline.",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/PredictionItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "threshold": {
+      "default": 0.5,
+      "title": "Threshold",
+      "type": "number"
+    }
+  },
+  "required": [
+    "model",
+    "items"
+  ],
+  "title": "PredictionsFile",
+  "type": "object"
+}

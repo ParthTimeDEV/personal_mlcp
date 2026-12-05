@@ -12,7 +12,7 @@ import hashlib
 from datetime import date, datetime, timezone
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, RootModel, StringConstraints
 
 SourceType = Literal["competitor", "trade_news", "government"]
 AccessMethod = Literal["rss", "api", "html"]
@@ -42,6 +42,18 @@ CompanyMethod = Literal[
 Confidence = Literal["high", "medium", "low"]
 ValidationStatus = Literal["confirmed", "not_confirmed"]
 Heading = Annotated[str, StringConstraints(max_length=120)]
+
+# ---- stage 4: fact brain, blocked-website pipeline, search ----
+EvidenceGrade = Literal["official", "read", "headline_only"]
+BlockedGrade = EvidenceGrade
+WhyNotRead = Literal["robots", "forbids_automation", "no_terms_page", "social_media", "error"]
+ReviewStatus = Literal["waiting", "correct", "wrong", "unsure"]
+LabelValue = Literal["good", "bad", "unsure"]
+BadReason = Literal[
+    "question", "how_to_advice", "advertising", "vague_reference", "cut_off", "page_text", "off_topic", "no_detail",
+]
+PoolGroup = Literal["kept_by_rules", "borderline", "rejected_by_rules"]
+Labeller = Literal["nikhil", "ragini", "sachi", "parth"]
 
 
 # ---------- helpers ----------
@@ -152,6 +164,15 @@ class FilterResult(BaseModel):
     date_missing: bool = False
 
 
+class FactCandidate(BaseModel):
+    """One sentence the fact brain looked at, with its score and why it was kept or not."""
+
+    text: str = Field(max_length=200)  # names removed
+    score: Optional[float] = Field(default=None, ge=0, le=1)  # None when the brain is off
+    kept: bool = False
+    reasons: list[str] = Field(default_factory=list)  # hard-rule code(s) or "low_score"
+
+
 class Item(BaseModel):
     """One evidence record. Built by extract (filter=None), tidied by clean, judged by filter."""
 
@@ -194,6 +215,12 @@ class Item(BaseModel):
     summary: Optional[str] = Field(default=None, max_length=300)  # the page's own meta description, scrubbed
     image_url: Optional[str] = None  # the page's og:image (a link only; the image is not copied)
     validation: Optional["Validation"] = None  # set by atlas.validate after the run
+
+    # stage 4 (all optional, so earlier records stay valid)
+    fact_candidates: list[FactCandidate] = Field(default_factory=list)
+    fact_model: Optional[str] = None  # e.g. "fact_scorer_v1"; None = chosen by the rules
+    evidence_grade: Optional[EvidenceGrade] = None
+    blocked_original_url: Optional[str] = None  # the blocked page we never opened
 
 
 class Validation(BaseModel):
@@ -263,6 +290,19 @@ class ScoutSettings(BaseModel):
     fallback_enabled: bool = True
     fallback_max_items_per_source: int = Field(40, ge=1, le=200)
     watchlist: list[WatchEntry] = Field(default_factory=list)
+    # stage 4: fact brain
+    fact_brain: Literal["rules", "brain"] = "rules"
+    fact_threshold: float = Field(0.5, ge=0, le=1)
+    fact_candidates_kept: int = Field(6, ge=3, le=10)
+    facts_shown: int = Field(3, ge=1, le=5)
+    # stage 4: blocked-website pipeline and search
+    blocked_pipeline_enabled: bool = True
+    search_enabled: bool = False  # off until a key is set and the team switches it on
+    search_credits_per_run: int = Field(40, ge=0, le=500)
+    search_credits_per_month: int = Field(900, ge=0, le=1000)
+    blocked_headlines_per_company: int = Field(5, ge=1, le=10)
+    blocked_pages_per_company: int = Field(15, ge=1, le=40)
+    find_sources_queries: int = Field(5, ge=1, le=10)  # searches made by "Find more sources" (2 credits each)
 
 
 class Candidate(BaseModel):
@@ -397,6 +437,214 @@ class RunLog(BaseModel):
     errors: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)  # phase 2: discovery and switching findings (not errors)
     counts: dict[str, dict[str, int]] = Field(default_factory=dict)  # source_id -> {collected, clean, passed}
+
+
+# ---------- stage 4: search and access ----------
+
+class SearchResult(BaseModel):
+    title: str
+    url: str
+    description: str = ""
+    domain: str
+    date_hint: Optional[str] = None
+
+
+class SearchResponse(BaseModel):
+    query: str
+    provider: str
+    fetched_at: str
+    credits_used: int
+    from_cache: bool
+    results: list[SearchResult]
+
+
+class AccessVerdict(BaseModel):
+    """May we read this page? Social media, robots.txt and the website's terms decide."""
+
+    url: str
+    domain: str
+    allowed: bool
+    robots: RobotsStatus
+    terms: Literal["ok", "forbids_automation", "no_terms_page", "unknown"]
+    reason: str
+    checked_at: str
+
+
+# ---------- stage 4: labelling and training files ----------
+
+class PoolItem(BaseModel):
+    id: str
+    text: str = Field(max_length=400)
+    source_id: Optional[str] = None
+    article_url: Optional[str] = None
+    article_title: Optional[str] = None
+    company: Optional[str] = None
+    group: PoolGroup  # hidden in the labelling page
+    kept_by_rules: bool
+    rank_by_rules: Optional[int] = None
+    shared: bool = False
+    assigned_to: Literal["nikhil", "ragini", "sachi", "parth", "all"]
+
+
+class PoolFile(BaseModel):
+    """labelling/pool_real.json (the page reads the same data from tools/label/pool.js)."""
+
+    pool_id: str
+    created_at: str
+    guide_version: int = 1
+    items: list[PoolItem]
+
+
+class LabelEntry(BaseModel):
+    id: str
+    label: LabelValue
+    bad_reason: Optional[BadReason] = None  # set only when label == "bad"
+    labelled_at: str
+
+
+class LabelsFile(BaseModel):
+    """labels_<name>.json, exported by the labelling page."""
+
+    labeller: Labeller
+    pool_id: str
+    guide_version: int = 1
+    exported_at: str
+    labels: list[LabelEntry]
+
+
+class SyntheticItem(BaseModel):
+    id: str
+    text: str = Field(max_length=200)
+    label: Literal["good", "bad"]
+    bad_reason: Optional[BadReason] = None
+    origin: Literal["synthetic"] = "synthetic"
+    style: str = ""
+    hard_negative: bool = False
+
+
+class SyntheticFile(BaseModel):
+    version: int = 1
+    items: list[SyntheticItem]
+
+
+class DatasetItem(BaseModel):
+    id: str
+    text: str
+    label: Literal["good", "bad"]
+    bad_reason: Optional[BadReason] = None
+    origin: Literal["real", "synthetic", "decision"]
+    split: Literal["train", "test"]
+    weight: float
+    source_id: Optional[str] = None
+    company: Optional[str] = None
+    agreement: Optional[Literal["unanimous", "majority", "single"]] = None
+
+
+class DatasetCounts(BaseModel):
+    train: int = 0
+    test: int = 0
+    real: int = 0
+    synthetic: int = 0
+
+
+class DatasetFile(BaseModel):
+    """labelling/dataset.json, built by Parth. Test items are always real."""
+
+    dataset_id: str
+    built_at: str
+    guide_version: int = 1
+    counts: DatasetCounts = Field(default_factory=DatasetCounts)
+    items: list[DatasetItem]
+
+
+class PredictionItem(BaseModel):
+    id: str
+    score: float = Field(ge=0, le=1)
+    keep: bool
+    reasons: list[str] = Field(default_factory=list)
+
+
+class PredictionsFile(BaseModel):
+    """labelling/predictions/<model>.json, written by the brain and by the rules baseline."""
+
+    model: str
+    threshold: float = 0.5
+    items: list[PredictionItem]
+
+
+# ---------- stage 4: blocked-website pipeline, shortlist, reviews ----------
+
+class GatheredFrom(BaseModel):
+    name: str
+    url: str
+    domain: str
+    read: bool
+    item_id: Optional[str] = None
+    why_not_read: Optional[WhyNotRead] = None
+
+
+class BlockedReview(BaseModel):
+    status: ReviewStatus = "waiting"
+    by: Optional[str] = None
+    at: Optional[str] = None
+
+
+class BlockedStory(BaseModel):
+    story_id: str
+    headline: str
+    headline_url: Optional[str] = None
+    grade: BlockedGrade
+    gathered_from: list[GatheredFrom] = Field(default_factory=list)
+    also_reported_by: list[str] = Field(default_factory=list)
+    independent_sites: int = 0
+    item_ids: list[str] = Field(default_factory=list)
+    review: BlockedReview = Field(default_factory=BlockedReview)
+
+
+class BlockedReport(BaseModel):
+    """blocked/<run_id>/<company_id>.json: what was gathered about one company whose own website refuses us."""
+
+    company: str
+    company_id: str
+    blocked_source_id: str
+    blocked_group: str  # A to E, see atlas/blocked.py
+    original_url: Optional[str] = None  # the blocked website; never opened
+    searched_at: str
+    queries: list[str] = Field(default_factory=list)
+    credits_used: int = 0
+    notes: list[str] = Field(default_factory=list)
+    stories: list[BlockedStory] = Field(default_factory=list)
+
+
+class ShortlistCandidate(BaseModel):
+    candidate_id: str
+    name: str
+    url: str
+    domain: str
+    tier: int = Field(ge=1, le=5)
+    why_wanted: str
+    access: Literal["allowed", "not_allowed", "unknown"] = "unknown"
+    trust_score: int = Field(0, ge=0, le=100)
+    sample_headline: Optional[str] = None
+
+
+class Shortlist(BaseModel):
+    """scout/shortlist.json: the output of "Find more sources"."""
+
+    generated_at: str
+    queries: list[str] = Field(default_factory=list)
+    credits_used: int = 0
+    candidates: list[ShortlistCandidate] = Field(default_factory=list)
+
+
+class ReviewEntry(BaseModel):
+    status: Literal["correct", "wrong", "unsure"]
+    by: str
+    at: str
+
+
+class ReviewsFile(RootModel[dict[str, ReviewEntry]]):
+    """settings/blocked_reviews.json: story_id -> the person's decision."""
 
 
 # Item refers to Validation, which is defined after it.

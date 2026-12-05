@@ -203,7 +203,9 @@ def read_page(doc, page_url: str, site_url: str) -> tuple[list[CompanyContact], 
 
     for el in doc.iter("address"):
         text = htmlmeta.clean_text(el.text_content())
-        if re.search(r"\d", text) and len(text.split()) >= 3 and not re.search(r"\b(?:attn|c/o)\b", text, re.I):
+        words = re.findall(r"[A-Za-z]{3,}", PHONE.sub(" ", text))  # an address names a place; two phone numbers do not
+        if re.search(r"\d", text) and len(text.split()) >= 3 and len(words) >= 2 \
+                and not re.search(r"\b(?:attn|c/o)\b", text, re.I):
             add("address", text, "address_tag")
 
     # logo candidates and images

@@ -1,0 +1,9 @@
+# Official channels for the blocked-sites pipeline and the company scout (atlas/channels.py).
+#
+# sec_tickers: canonical company name (as in config/aliases.yaml) -> US stock ticker. Only US-listed companies
+# file with the SEC. The ticker is looked up in the SEC's own list at run time, so a wrong one is reported,
+# not guessed. Private and foreign-listed companies (Kaeser, Sullair, ...) are simply left out.
+sec_tickers:
+  Ingersoll Rand: IR
+  Gardner Denver: IR     # merged into Ingersoll Rand in 2020
+  Donaldson: DCI

@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "PoolItem": {
+      "properties": {
+        "article_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Article Title"
+        },
+        "article_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Article Url"
+        },
+        "assigned_to": {
+          "enum": [
+            "nikhil",
+            "ragini",
+            "sachi",
+            "parth",
+            "all"
+          ],
+          "title": "Assigned To",
+          "type": "string"
+        },
+        "company": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Company"
+        },
+        "group": {
+          "enum": [
+            "kept_by_rules",
+            "borderline",
+            "rejected_by_rules"
+          ],
+          "title": "Group",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kept_by_rules": {
+          "title": "Kept By Rules",
+          "type": "boolean"
+        },
+        "rank_by_rules": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rank By Rules"
+        },
+        "shared": {
+          "default": false,
+          "title": "Shared",
+          "type": "boolean"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "text": {
+          "maxLength": 400,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "group",
+        "kept_by_rules",
+        "assigned_to"
+      ],
+      "title": "PoolItem",
+      "type": "object"
+    }
+  },
+  "description": "labelling/pool_real.json (the page reads the same data from tools/label/pool.js).",
+  "properties": {
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "guide_version": {
+      "default": 1,
+      "title": "Guide Version",
+      "type": "integer"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/PoolItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "pool_id": {
+      "title": "Pool Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pool_id",
+    "created_at",
+    "items"
+  ],
+  "title": "PoolFile",
+  "type": "object"
+}

@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "DatasetCounts": {
+      "properties": {
+        "real": {
+          "default": 0,
+          "title": "Real",
+          "type": "integer"
+        },
+        "synthetic": {
+          "default": 0,
+          "title": "Synthetic",
+          "type": "integer"
+        },
+        "test": {
+          "default": 0,
+          "title": "Test",
+          "type": "integer"
+        },
+        "train": {
+          "default": 0,
+          "title": "Train",
+          "type": "integer"
+        }
+      },
+      "title": "DatasetCounts",
+      "type": "object"
+    },
+    "DatasetItem": {
+      "properties": {
+        "agreement": {
+          "anyOf": [
+            {
+              "enum": [
+                "unanimous",
+                "majority",
+                "single"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agreement"
+        },
+        "bad_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "question",
+                "how_to_advice",
+                "advertising",
+                "vague_reference",
+                "cut_off",
+                "page_text",
+                "off_topic",
+                "no_detail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bad Reason"
+        },
+        "company": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Company"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "good",
+            "bad"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "real",
+            "synthetic",
+            "decision"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "split": {
+          "enum": [
+            "train",
+            "test"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "label",
+        "origin",
+        "split",
+        "weight"
+      ],
+      "title": "DatasetItem",
+      "type": "object"
+    }
+  },
+  "description": "labelling/dataset.json, built by Parth. Test items are always real.",
+  "properties": {
+    "built_at": {
+      "title": "Built At",
+      "type": "string"
+    },
+    "counts": {
+      "$ref": "#/$defs/DatasetCounts"
+    },
+    "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+    },
+    "guide_version": {
+      "default": 1,
+      "title": "Guide Version",
+      "type": "integer"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/DatasetItem"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dataset_id",
+    "built_at",
+    "items"
+  ],
+  "title": "DatasetFile",
+  "type": "object"
+}

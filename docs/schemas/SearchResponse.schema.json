@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "SearchResult": {
+      "properties": {
+        "date_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date Hint"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "domain"
+      ],
+      "title": "SearchResult",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "credits_used": {
+      "title": "Credits Used",
+      "type": "integer"
+    },
+    "fetched_at": {
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "from_cache": {
+      "title": "From Cache",
+      "type": "boolean"
+    },
+    "provider": {
+      "title": "Provider",
+      "type": "string"
+    },
+    "query": {
+      "title": "Query",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/SearchResult"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "query",
+    "provider",
+    "fetched_at",
+    "credits_used",
+    "from_cache",
+    "results"
+  ],
+  "title": "SearchResponse",
+  "type": "object"
+}

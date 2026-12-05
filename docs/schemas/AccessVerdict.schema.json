@@ -1,0 +1,55 @@
+{
+  "description": "May we read this page? Social media, robots.txt and the website's terms decide.",
+  "properties": {
+    "allowed": {
+      "title": "Allowed",
+      "type": "boolean"
+    },
+    "checked_at": {
+      "title": "Checked At",
+      "type": "string"
+    },
+    "domain": {
+      "title": "Domain",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "robots": {
+      "enum": [
+        "allowed",
+        "disallowed",
+        "unknown"
+      ],
+      "title": "Robots",
+      "type": "string"
+    },
+    "terms": {
+      "enum": [
+        "ok",
+        "forbids_automation",
+        "no_terms_page",
+        "unknown"
+      ],
+      "title": "Terms",
+      "type": "string"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "url",
+    "domain",
+    "allowed",
+    "robots",
+    "terms",
+    "reason",
+    "checked_at"
+  ],
+  "title": "AccessVerdict",
+  "type": "object"
+}

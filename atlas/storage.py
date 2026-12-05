@@ -11,7 +11,8 @@ from atlas.settings import get_settings
 
 # The first six are phase 1. settings/ = saved ScoutSettings and Candidate decisions, scout/ = discovered
 # candidates, reports/ = generated PDF and PPTX files.
-FOLDERS = ["source_register", "raw", "clean", "facts", "output", "logs", "settings", "scout", "reports", "companies"]
+FOLDERS = ["source_register", "raw", "clean", "facts", "output", "logs", "settings", "scout", "reports", "companies",
+           "blocked", "labelling", "search", "models"]
 
 
 @lru_cache

@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "LabelEntry": {
+      "properties": {
+        "bad_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "question",
+                "how_to_advice",
+                "advertising",
+                "vague_reference",
+                "cut_off",
+                "page_text",
+                "off_topic",
+                "no_detail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bad Reason"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "good",
+            "bad",
+            "unsure"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "labelled_at": {
+          "title": "Labelled At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "labelled_at"
+      ],
+      "title": "LabelEntry",
+      "type": "object"
+    }
+  },
+  "description": "labels_<name>.json, exported by the labelling page.",
+  "properties": {
+    "exported_at": {
+      "title": "Exported At",
+      "type": "string"
+    },
+    "guide_version": {
+      "default": 1,
+      "title": "Guide Version",
+      "type": "integer"
+    },
+    "labeller": {
+      "enum": [
+        "nikhil",
+        "ragini",
+        "sachi",
+        "parth"
+      ],
+      "title": "Labeller",
+      "type": "string"
+    },
+    "labels": {
+      "items": {
+        "$ref": "#/$defs/LabelEntry"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "pool_id": {
+      "title": "Pool Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "labeller",
+    "pool_id",
+    "exported_at",
+    "labels"
+  ],
+  "title": "LabelsFile",
+  "type": "object"
+}

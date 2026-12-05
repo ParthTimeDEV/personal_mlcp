@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "SyntheticItem": {
+      "properties": {
+        "bad_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "question",
+                "how_to_advice",
+                "advertising",
+                "vague_reference",
+                "cut_off",
+                "page_text",
+                "off_topic",
+                "no_detail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bad Reason"
+        },
+        "hard_negative": {
+          "default": false,
+          "title": "Hard Negative",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "good",
+            "bad"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "origin": {
+          "const": "synthetic",
+          "default": "synthetic",
+          "title": "Origin",
+          "type": "string"
+        },
+        "style": {
+          "default": "",
+          "title": "Style",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 200,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "label"
+      ],
+      "title": "SyntheticItem",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/SyntheticItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "SyntheticFile",
+  "type": "object"
+}

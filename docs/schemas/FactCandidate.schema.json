@@ -1,0 +1,41 @@
+{
+  "description": "One sentence the fact brain looked at, with its score and why it was kept or not.",
+  "properties": {
+    "kept": {
+      "default": false,
+      "title": "Kept",
+      "type": "boolean"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Score"
+    },
+    "text": {
+      "maxLength": 200,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "FactCandidate",
+  "type": "object"
+}

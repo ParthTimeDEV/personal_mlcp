@@ -7,9 +7,11 @@ import streamlit as st
 
 from app.lib.data import get_active_prefix, is_demo_prefix, latest_run_id, load_envelope, clear_data_cache
 from app.lib.settings_ui import load_technology_labels
+from app.lib.simple import status_label
 from app.lib.simple_ui import run_panel, trigger_rerun
 from atlas.models import EventType, ScoutSettings
 from atlas.scout import settings_store
+from atlas.validate import validate_items
 
 st.set_page_config(page_title="Compressor market scout", layout="wide")
 EVENTS = list(typing.get_args(EventType))
@@ -70,14 +72,18 @@ except Exception as exc:
     st.stop()
 
 others = [i for i in envelope.items if not (i.company or "").lower().startswith("atlas copco")]
-m1, m2, m3 = st.columns(3)
-m1.metric("Facts kept", len(envelope.items))
+items = envelope.items
+if any(i.validation is None for i in items):  # a run saved before validation existed
+    items = validate_items(envelope)
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Facts kept", len(items))
+m4.metric("Confirmed", sum(1 for i in items if status_label(i) == "Confirmed"))
 m2.metric("Sources read", sum(1 for s in envelope.sources if s.kind != "fallback" and s.items_collected > 0))
 m3.metric("Run", run_id)
 st.subheader("What we found")
-rows = [{"Date": i.published_at or "", "Company": i.company or "", "News": (i.event_type or "other").replace("_", " "),
+rows = [{"Status": status_label(i), "Date": i.published_at or "", "Company": i.company or "", "News": (i.event_type or "other").replace("_", " "),
          "Fact": (i.key_facts[0] if i.key_facts else i.title or ""), "Source": i.source_url}
-        for i in sorted(envelope.items, key=lambda i: i.published_at or "", reverse=True)]
+        for i in sorted(items, key=lambda i: i.published_at or "", reverse=True)]
 st.dataframe(rows, use_container_width=True, hide_index=True,
              column_config={"Source": st.column_config.LinkColumn("Source", display_text="open")})
 st.caption("Use **Facts** to mark facts important or not, **Sources** to confirm sources, **Report** for the brief.")

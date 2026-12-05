@@ -1,0 +1,243 @@
+{
+  "$defs": {
+    "WatchEntry": {
+      "description": "A company, product or technology the scout keeps following, even if its own site is refused.",
+      "properties": {
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "follow_when_blocked": {
+          "default": true,
+          "title": "Follow When Blocked",
+          "type": "boolean"
+        },
+        "kind": {
+          "default": "company",
+          "enum": [
+            "company",
+            "product",
+            "technology"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "WatchEntry",
+      "type": "object"
+    }
+  },
+  "description": "Everything the frontend can adjust. Defaults reproduce the phase 1 behaviour exactly.\nStored as settings/scout_settings.json in the Volume; config/scout_settings.yaml holds the defaults.",
+  "properties": {
+    "blocked_headlines_per_company": {
+      "default": 5,
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Blocked Headlines Per Company",
+      "type": "integer"
+    },
+    "blocked_pages_per_company": {
+      "default": 15,
+      "maximum": 40,
+      "minimum": 1,
+      "title": "Blocked Pages Per Company",
+      "type": "integer"
+    },
+    "blocked_pipeline_enabled": {
+      "default": true,
+      "title": "Blocked Pipeline Enabled",
+      "type": "boolean"
+    },
+    "discovery_enabled": {
+      "default": false,
+      "title": "Discovery Enabled",
+      "type": "boolean"
+    },
+    "event_types": {
+      "items": {
+        "enum": [
+          "product_launch",
+          "acquisition",
+          "investment_expansion",
+          "partnership",
+          "regulation_standard",
+          "appointment",
+          "award",
+          "event",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Event Types",
+      "type": "array"
+    },
+    "excluded_keywords": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded Keywords",
+      "type": "array"
+    },
+    "extra_compressor_keywords": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Extra Compressor Keywords",
+      "type": "array"
+    },
+    "fact_brain": {
+      "default": "rules",
+      "enum": [
+        "rules",
+        "brain"
+      ],
+      "title": "Fact Brain",
+      "type": "string"
+    },
+    "fact_candidates_kept": {
+      "default": 6,
+      "maximum": 10,
+      "minimum": 3,
+      "title": "Fact Candidates Kept",
+      "type": "integer"
+    },
+    "fact_threshold": {
+      "default": 0.5,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Fact Threshold",
+      "type": "number"
+    },
+    "facts_shown": {
+      "default": 3,
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Facts Shown",
+      "type": "integer"
+    },
+    "fallback_enabled": {
+      "default": true,
+      "title": "Fallback Enabled",
+      "type": "boolean"
+    },
+    "fallback_max_items_per_source": {
+      "default": 40,
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Fallback Max Items Per Source",
+      "type": "integer"
+    },
+    "find_sources_queries": {
+      "default": 5,
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Find Sources Queries",
+      "type": "integer"
+    },
+    "max_items_per_source": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Max Items Per Source",
+      "type": "integer"
+    },
+    "min_trust_score": {
+      "default": 70,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Min Trust Score",
+      "type": "integer"
+    },
+    "recent_months": {
+      "default": 12,
+      "maximum": 60,
+      "minimum": 1,
+      "title": "Recent Months",
+      "type": "integer"
+    },
+    "regions": {
+      "items": {
+        "enum": [
+          "US",
+          "CA",
+          "MX"
+        ],
+        "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+    },
+    "require_industrial": {
+      "default": false,
+      "title": "Require Industrial",
+      "type": "boolean"
+    },
+    "search_api_enabled": {
+      "default": false,
+      "title": "Search Api Enabled",
+      "type": "boolean"
+    },
+    "search_credits_per_month": {
+      "default": 900,
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Search Credits Per Month",
+      "type": "integer"
+    },
+    "search_credits_per_run": {
+      "default": 40,
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Search Credits Per Run",
+      "type": "integer"
+    },
+    "search_enabled": {
+      "default": false,
+      "title": "Search Enabled",
+      "type": "boolean"
+    },
+    "source_types": {
+      "items": {
+        "enum": [
+          "competitor",
+          "trade_news",
+          "government"
+        ],
+        "type": "string"
+      },
+      "title": "Source Types",
+      "type": "array"
+    },
+    "technologies": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Technologies",
+      "type": "array"
+    },
+    "use_discovered_sources": {
+      "default": false,
+      "title": "Use Discovered Sources",
+      "type": "boolean"
+    },
+    "watchlist": {
+      "items": {
+        "$ref": "#/$defs/WatchEntry"
+      },
+      "title": "Watchlist",
+      "type": "array"
+    }
+  },
+  "title": "ScoutSettings",
+  "type": "object"
+}

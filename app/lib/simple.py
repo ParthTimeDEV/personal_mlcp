@@ -5,6 +5,8 @@ subprocess (the token is read by that process from .env, never passed on the com
 """
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
 from dataclasses import dataclass, field
 from typing import Optional
@@ -50,6 +52,30 @@ class RunWatcher:
 
     def last_line(self) -> str:
         return next((l for l in reversed(self.lines) if l.strip()), "Starting...")
+
+
+TOOL_MODULES = {"atlas.blocked", "atlas.company_scout", "atlas.companies"}
+
+
+def tool_command(module: str, args: list[str]) -> list[str]:
+    """The command for one of our own tools. Arguments are passed as a list (never through a shell)."""
+    if module not in TOOL_MODULES:
+        raise ValueError(f"unknown tool: {module}")
+    return [sys.executable, "-u", "-m", module, *args]
+
+
+def run_tool(module: str, args: list[str], timeout: int = 600) -> tuple[int, str]:
+    """Run a tool to the end and return (exit code, output). The app itself never contacts a website."""
+    done = subprocess.run(tool_command(module, args), capture_output=True, text=True, timeout=timeout,
+                          encoding="utf-8", errors="replace")
+    return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def status_label(item) -> str:
+    """Confirmed / Not confirmed as shown to the user; computed for items saved before validation existed."""
+    if item.validation is None:
+        return "Not checked"
+    return "Confirmed" if item.validation.status == "confirmed" else "Not confirmed"
 
 
 def start_rerun(reason: str) -> RunWatcher:

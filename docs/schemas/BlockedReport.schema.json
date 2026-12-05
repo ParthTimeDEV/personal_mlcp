@@ -1,0 +1,243 @@
+{
+  "$defs": {
+    "BlockedReview": {
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "By"
+        },
+        "status": {
+          "default": "waiting",
+          "enum": [
+            "waiting",
+            "correct",
+            "wrong",
+            "unsure"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "title": "BlockedReview",
+      "type": "object"
+    },
+    "BlockedStory": {
+      "properties": {
+        "also_reported_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Also Reported By",
+          "type": "array"
+        },
+        "gathered_from": {
+          "items": {
+            "$ref": "#/$defs/GatheredFrom"
+          },
+          "title": "Gathered From",
+          "type": "array"
+        },
+        "grade": {
+          "enum": [
+            "official",
+            "read",
+            "headline_only"
+          ],
+          "title": "Grade",
+          "type": "string"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "headline_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Headline Url"
+        },
+        "independent_sites": {
+          "default": 0,
+          "title": "Independent Sites",
+          "type": "integer"
+        },
+        "item_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Item Ids",
+          "type": "array"
+        },
+        "review": {
+          "$ref": "#/$defs/BlockedReview"
+        },
+        "story_id": {
+          "title": "Story Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "story_id",
+        "headline",
+        "grade"
+      ],
+      "title": "BlockedStory",
+      "type": "object"
+    },
+    "GatheredFrom": {
+      "properties": {
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Id"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "read": {
+          "title": "Read",
+          "type": "boolean"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "why_not_read": {
+          "anyOf": [
+            {
+              "enum": [
+                "robots",
+                "forbids_automation",
+                "no_terms_page",
+                "social_media",
+                "error"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Why Not Read"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "domain",
+        "read"
+      ],
+      "title": "GatheredFrom",
+      "type": "object"
+    }
+  },
+  "description": "blocked/<run_id>/<company_id>.json: what was gathered about one company whose own website refuses us.",
+  "properties": {
+    "blocked_group": {
+      "title": "Blocked Group",
+      "type": "string"
+    },
+    "blocked_source_id": {
+      "title": "Blocked Source Id",
+      "type": "string"
+    },
+    "company": {
+      "title": "Company",
+      "type": "string"
+    },
+    "company_id": {
+      "title": "Company Id",
+      "type": "string"
+    },
+    "credits_used": {
+      "default": 0,
+      "title": "Credits Used",
+      "type": "integer"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "original_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Original Url"
+    },
+    "queries": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Queries",
+      "type": "array"
+    },
+    "searched_at": {
+      "title": "Searched At",
+      "type": "string"
+    },
+    "stories": {
+      "items": {
+        "$ref": "#/$defs/BlockedStory"
+      },
+      "title": "Stories",
+      "type": "array"
+    }
+  },
+  "required": [
+    "company",
+    "company_id",
+    "blocked_source_id",
+    "blocked_group",
+    "searched_at"
+  ],
+  "title": "BlockedReport",
+  "type": "object"
+}

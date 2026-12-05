@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "ShortlistCandidate": {
+      "properties": {
+        "access": {
+          "default": "unknown",
+          "enum": [
+            "allowed",
+            "not_allowed",
+            "unknown"
+          ],
+          "title": "Access",
+          "type": "string"
+        },
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sample_headline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Headline"
+        },
+        "tier": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Tier",
+          "type": "integer"
+        },
+        "trust_score": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Trust Score",
+          "type": "integer"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "why_wanted": {
+          "title": "Why Wanted",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "name",
+        "url",
+        "domain",
+        "tier",
+        "why_wanted"
+      ],
+      "title": "ShortlistCandidate",
+      "type": "object"
+    }
+  },
+  "description": "scout/shortlist.json: the output of \"Find more sources\".",
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/ShortlistCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "credits_used": {
+      "default": 0,
+      "title": "Credits Used",
+      "type": "integer"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "queries": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Queries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "generated_at"
+  ],
+  "title": "Shortlist",
+  "type": "object"
+}

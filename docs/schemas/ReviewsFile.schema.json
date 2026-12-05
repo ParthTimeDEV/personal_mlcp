@@ -1,0 +1,38 @@
+{
+  "$defs": {
+    "ReviewEntry": {
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "correct",
+            "wrong",
+            "unsure"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "by",
+        "at"
+      ],
+      "title": "ReviewEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": {
+    "$ref": "#/$defs/ReviewEntry"
+  },
+  "description": "settings/blocked_reviews.json: story_id -> the person's decision.",
+  "title": "ReviewsFile",
+  "type": "object"
+}
