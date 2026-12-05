@@ -303,40 +303,68 @@ def _plausible(d: date, today: date) -> bool:
     return d <= today + timedelta(days=2)  # an obviously future date is a parsing error, not news
 
 
-def _read_terms(c: Candidate, doc, home: Page, f: GatedFetcher, st: _State) -> None:
-    candidates = _terms_candidates(doc, home.url, c.domain)[:MAX_TERMS_PAGES]
+def scan_terms(doc, base_url: str, domain: str, f: GatedFetcher, notes: Optional[list[str]] = None
+               ) -> tuple[str, Optional[str], Optional[str]]:
+    """Read the website's own terms. Returns (status, terms_url, quote):
+    "ok" (website terms read, nothing against robots), "forbids_automation" (quote kept, at most 200 characters),
+    "no_terms_page" (no terms link, or only purchase or sales conditions) or "unknown" (a link was found but could
+    not be read). At most MAX_TERMS_PAGES page requests through the fetcher."""
+    notes = notes if notes is not None else []
+    candidates = _terms_candidates(doc, base_url, domain)[:MAX_TERMS_PAGES]
     links = [url for _, _, url in candidates]
     read_website_terms = False
     read_other = False
+    terms_url: Optional[str] = None
     for tier, _, url in candidates:
         page = f.get(url)
         if page is None or page.status != 200:
-            st.notes.append(f"terms page {url} not read ({f.refusal if page is None else 'HTTP ' + str(page.status)})")
+            notes.append(f"terms page {url} not read ({f.refusal if page is None else 'HTTP ' + str(page.status)})")
             continue
         text = page_text(page.body)
         if not text.strip():
-            st.notes.append(f"terms page {url} had no readable text")
+            notes.append(f"terms page {url} had no readable text")
             continue
         if tier < 3 and not read_website_terms:
-            c.terms_url = url
+            terms_url = url
         if tier < 3:
             read_website_terms = True
         else:
             read_other = True
         quote = find_automation_quote(text)
         if quote:
-            c.terms_status = "forbids_automation"
-            c.terms_url = url
-            c.terms_evidence = quote
-            return
+            return "forbids_automation", url, quote
     if read_website_terms:
-        c.terms_status = "ok"
+        return "ok", terms_url, None
+    if read_other:
+        notes.append("only purchase or sales conditions were found; no website terms of use")
+        return "no_terms_page", None, None
+    if not links:
+        notes.append("no terms page found or readable")
+        return "no_terms_page", None, None
+    notes.append("terms page(s) could not be read")
+    return "unknown", None, None
+
+
+def read_terms(domain_url: str, fetcher: GatedFetcher) -> tuple[str, Optional[str], Optional[str]]:
+    """Public: open the homepage of a website and read its terms. Same return as scan_terms. A homepage that
+    cannot be read gives ("unknown", None, None). The fetcher's request budget limits the requests."""
+    home = fetcher.get(domain_url)
+    if home is None or home.status != 200:
+        return "unknown", None, None
+    doc = parse_html(home.body)
+    if doc is None:
+        return "unknown", None, None
+    return scan_terms(doc, home.url, registered_domain(home.url), fetcher)
+
+
+def _read_terms(c: Candidate, doc, home: Page, f: GatedFetcher, st: _State) -> None:
+    status, url, quote = scan_terms(doc, home.url, c.domain, f, st.notes)
+    if status == "forbids_automation":
+        c.terms_status, c.terms_url, c.terms_evidence = status, url, quote
+    elif status == "ok":
+        c.terms_status, c.terms_url = "ok", url
     else:
-        c.terms_status = "unknown"
-        if read_other:
-            st.notes.append("only purchase or sales conditions were found; no website terms of use")
-        else:
-            st.notes.append("no terms page found or readable" if not links else "terms page(s) could not be read")
+        c.terms_status = "unknown"  # a candidate record has no "no_terms_page": a person has to look
 
 
 def _sample_feed(c: Candidate, listing: Page, f: GatedFetcher, settings: ScoutSettings, today: date,

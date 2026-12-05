@@ -1,0 +1,96 @@
+# Which websites "Find more sources" wants, and which it never suggests (atlas/scout/find_sources.py). Owner: Ragini.
+# Tiers (parent4.md 5.4): 1 government and regulators; 2 competitors' own newsrooms; 3 compressor and plant trade
+# magazines; 4 established business news and press-release services; 5 distributors and partners, only for a deal
+# or product. A website that matches none of these is tier 5 and says "other website".
+
+tier1:
+  suffixes: [".gov", ".mil", ".gc.ca", ".gov.uk", ".europa.eu"]
+  domain_contains: [".gov."]
+
+# Tier 2 is worked out at run time: a website whose name contains the name of a company in the settings watchlist or
+# in the source register. These words may also mark a newsroom.
+tier2:
+  newsroom_words: [newsroom, pressroom, press-room]
+
+tier3:
+  # name or title has one of `kind_words` AND one of `topic_words`
+  kind_words: [magazine, journal, news, digest, review, report, bulletin, today]
+  topic_words: [compressed, compressor, air, pump, vacuum, plant, process, manufactur, industrial, engineering, maintenance]
+
+tier4:
+  domains: [prnewswire.com, businesswire.com, globenewswire.com, accesswire.com, reuters.com, apnews.com, bloomberg.com, wsj.com, ft.com, cnbc.com]
+
+tier5:
+  words: [distributor, distribution, supply, equipment, sales, dealer, partner, rental, service]
+
+# Never suggested.
+drop:
+  # first label of the registered domain (youtube.com -> youtube)
+  labels:
+    - facebook
+    - fb
+    - twitter
+    - x
+    - linkedin
+    - instagram
+    - youtube
+    - youtu
+    - tiktok
+    - pinterest
+    - reddit
+    - quora
+    - tumblr
+    - medium
+    - blogspot
+    - wordpress
+    - substack
+    - indeed
+    - glassdoor
+    - ziprecruiter
+    - monster
+    - amazon
+    - ebay
+    - alibaba
+    - aliexpress
+    - walmart
+    - homedepot
+    - lowes
+    - etsy
+    - grainger
+    - wikipedia
+    - wikiwand
+    - britannica
+    - fandom
+  domains:
+    # sellers of "market size" reports
+    - marketsandmarkets.com
+    - grandviewresearch.com
+    - mordorintelligence.com
+    - fortunebusinessinsights.com
+    - researchandmarkets.com
+    - alliedmarketresearch.com
+    - precedenceresearch.com
+    - imarcgroup.com
+    - technavio.com
+    - verifiedmarketresearch.com
+    - marketresearchfuture.com
+    - persistencemarketresearch.com
+    # automatic stock-news pages
+    - marketbeat.com
+    - seekingalpha.com
+    - zacks.com
+    - stocktitan.net
+    - investing.com
+    - tipranks.com
+    - simplywall.st
+    - finance.yahoo.com
+    - fool.com
+    - gurufocus.com
+  domain_contains: [forum, jobs, career, coupon, shop, store, marketresearch]
+  title_regex:
+    - "market size"
+    - "market (report|forecast|share|analysis)"
+    - "\bCAGR\b"
+    - "stock (price|quote)"
+    - "\bjobs?\b|\bhiring\b|\bcareers?\b"
+    - "\bfor sale\b|\bbuy now\b|\bprice list\b"

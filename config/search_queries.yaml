@@ -1,0 +1,15 @@
+# Queries for "Find more sources" (atlas/scout/find_sources.py). The first `find_sources_queries` (a setting, default 5)
+# are run, so the order matters: most useful first. Each costs 2 credits (10 results). Owner: Ragini.
+queries:
+  - industrial air compressor news United States
+  - compressed air industry news and trade magazine
+  - oil-free air compressor product launch 2026
+  - Kaeser Sullair Ingersoll Rand compressor news
+  - compressor manufacturer acquisition OR expansion OR new plant
+  - vacuum pump and blower industry news North America
+  - compressed air energy efficiency standard OR regulation
+  - air compressor distributor partnership announcement
+  - industrial compressor trade show 2026 exhibitors
+  - centrifugal compressor OR rotary screw compressor launch
+  - compressed air technology Canada industry news
+  - Department of Energy compressed air systems

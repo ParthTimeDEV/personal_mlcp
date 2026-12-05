@@ -36,7 +36,7 @@
   region: US
   licence_note: "Public web page; facts and links only"
   crawl_delay: null
-  notes: "US compressor maker (Alabama). RSS feed with dated posts (newest 19 Oct 2026). Website Terms of Use, Terms & Conditions and Legal Notice pages read: no clause on automated access. Posts are mostly educational, so most are 'claim' items."
+  notes: "Atlas Copco brand (decision D5). US compressor maker (Alabama). RSS feed with dated posts (newest 19 Oct 2026). Website Terms of Use, Terms & Conditions and Legal Notice pages read: no clause on automated access. Posts are mostly educational, so most are 'claim' items."
 
 - source_id: sullair_america_news
   name: Sullair (Hitachi Global Air Power) US news
