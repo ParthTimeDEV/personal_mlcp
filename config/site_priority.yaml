@@ -83,14 +83,24 @@ drop:
     - investing.com
     - tipranks.com
     - simplywall.st
-    - finance.yahoo.com
+    - yahoo.com            # finance.yahoo.com is read as yahoo.com
+    - robinhood.com
+    - itiger.com
+    - tigerbrokers.com
+    - stockanalysis.com
+    - companiesmarketcap.com
+    - macrotrends.net
+    - finviz.com
+    - stockinvest.us
+    - wallstreetzen.com
+    - marketscreener.com
     - fool.com
     - gurufocus.com
   domain_contains: [forum, jobs, career, coupon, shop, store, marketresearch]
   title_regex:
-    - "market size"
-    - "market (report|forecast|share|analysis)"
-    - "\bCAGR\b"
-    - "stock (price|quote)"
-    - "\bjobs?\b|\bhiring\b|\bcareers?\b"
-    - "\bfor sale\b|\bbuy now\b|\bprice list\b"
+    - 'market size'
+    - 'market (report|forecast|share|analysis)'
+    - '\bCAGR\b'
+    - 'stock (price|quote|forecast|analysis)|share price|\b(NYSE|NASDAQ):'
+    - '\bjobs?\b|\bhiring\b|\bcareers?\b'
+    - '\bfor sale\b|\bbuy now\b|\bprice list\b'

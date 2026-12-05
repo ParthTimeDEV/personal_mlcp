@@ -145,3 +145,11 @@ def test_the_two_config_files_load():
     assert fs.tier_of("prnewswire.com", "", RULES, {}) == 4
     assert fs.tier_of("kaeser.us", "", RULES, {"kaeser": "Kaeser"}) == 2
     assert fs.tier_of("randomblog.example", "hello", RULES, {}) == 5
+
+
+def test_stock_quote_websites_and_titles_are_dropped():
+    for d in ("yahoo.com", "robinhood.com", "itiger.com", "simplywall.st", "stocktitan.net", "stockanalysis.com"):
+        assert fs.is_dropped(d, ["x"], RULES), d
+    assert fs.is_dropped("example.com", ["Ingersoll Rand (NYSE: IR) stock price today"], RULES)
+    assert fs.is_dropped("example.com", ["Compressor CAGR 6%"], RULES)
+    assert not fs.is_dropped("cagmag.com", ["Kaeser opens plant"], RULES)
