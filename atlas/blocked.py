@@ -134,14 +134,24 @@ def _same_or_sub(host: str, base: str) -> bool:
     return bool(base) and (host == base or host.endswith("." + base))
 
 
-def load_drop_domains(path: str = SITE_PRIORITY) -> Optional[set[str]]:
-    """Domains never worth reading (forums, shops, market-report sellers...) from config/site_priority.yaml.
-    None when the file does not exist yet (the caller says so in the report's notes)."""
+def load_drop_domains(path: str = SITE_PRIORITY) -> Optional[dict]:
+    """The drop list in config/site_priority.yaml (Ragini's file, the same one "Find more sources" uses): the whole file as a dict,
+    or None when it does not exist (the caller says so in the report's notes)."""
     p = Path(path) if Path(path).is_absolute() else ROOT / path
     if not p.exists():
         return None
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-    return {str(d).lower().removeprefix("www.") for d in (data.get("drop_domains") or data.get("drop_list") or [])}
+    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+
+
+def make_dropper(drop) -> Callable[[str, str], bool]:
+    """(host, title) -> True for a website we never read. `drop` is the site_priority rules dict, a plain set of domains, or None."""
+    if drop is None:
+        return lambda host, title: False
+    if isinstance(drop, (set, frozenset)):
+        return lambda host, title: host in drop
+    from atlas.scout.discover import registered_domain
+    from atlas.scout.find_sources import is_dropped
+    return lambda host, title: is_dropped(registered_domain(host), [title], drop)
 
 
 def search_failure(exc: Exception) -> Optional[str]:
@@ -265,7 +275,7 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
                 gate: ComplianceGate, client, access: Callable, run_id: str, *,
                 collect: Optional[Callable] = None, extract: Optional[Callable] = None, sec: Optional[Callable] = None,
                 search_again: bool = False, today: Optional[date] = None, only_company: Optional[str] = None,
-                tickers: Optional[dict[str, str]] = None, drop_domains: Optional[set[str]] = None,
+                tickers: Optional[dict[str, str]] = None, drop_domains=None,
                 reviews: Optional[dict[str, dict]] = None, no_search: bool = False) -> dict:
     """Gather coverage for every company whose own website refused us.
 
@@ -320,7 +330,7 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
 
         if drop is None:
             notes.append(f"{SITE_PRIORITY} was not found, so the drop list of unwanted websites was not applied.")
-        drop_set = drop or set()
+        dropped = make_dropper(drop)
 
         # 1. official filings
         filings = sec(company, tickers.get(company), gate, today=today)
@@ -375,7 +385,7 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
                 if any(_same_or_sub(host, b) for b in blocked_hosts):
                     original_for_title.setdefault(r.title.strip().lower(), r.url)  # the blocked page itself: never opened
                     continue
-                if host in drop_set or _same_or_sub(host, "web.archive.org"):
+                if dropped(host, r.title) or _same_or_sub(host, "web.archive.org"):
                     continue
                 headlines.append(r)
             collect_results(first)
@@ -394,7 +404,7 @@ def run_blocked(register: list[Source], items: list[Item], log: Optional[RunLog]
                 continue
             if forbidden_reason(r.url, blocked_hosts):
                 continue  # an archive, cache or proxy route to it
-            if host in drop_set:
+            if dropped(host, r.title):
                 continue
             if any(_same_or_sub(host, s) for s in SOCIAL_DOMAINS):
                 company_items.append(_headline_only(r, company, primary.source_id, original, now))

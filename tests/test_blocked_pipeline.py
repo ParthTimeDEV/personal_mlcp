@@ -298,3 +298,14 @@ def test_own_headlines_respect_the_limit():
     own = [result(f"Ingersoll Rand: {t}", f"https://irco.example/n/{n}") for n, t in enumerate(topics)]
     out, _ = run(FakeClient(default=own), ALLOW, settings=SETTINGS.model_copy(update={"blocked_headlines_per_company": 3}))
     assert len(out["companies"][0]["stories"]) == 3
+
+
+def test_the_real_drop_list_removes_stock_quote_pages_but_keeps_trade_news():
+    rules = blocked.load_drop_domains()
+    assert rules is not None
+    drop = blocked.make_dropper(rules)
+    assert drop("finance.yahoo.com", "Ingersoll Rand Inc. (IR) Latest Press Releases") is True
+    assert drop("robinhood.com", "Ingersoll Rand (IR)") is True and drop("www.linkedin.com", "x") is True
+    assert drop("compressedairbestpractices.com", "Ingersoll Rand launches a new dryer") is False
+    out, rec = run(FakeClient(default=[result("Ingersoll Rand (IR) Stock", "https://finance.yahoo.com/quote/IR/")]), ALLOW, drop_domains=rules)
+    assert rec.urls == [] and out["items"] == []
