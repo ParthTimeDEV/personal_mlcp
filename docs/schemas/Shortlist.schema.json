@@ -88,6 +88,13 @@
       "title": "Generated At",
       "type": "string"
     },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
     "queries": {
       "items": {
         "type": "string"

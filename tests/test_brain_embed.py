@@ -67,14 +67,19 @@ def test_the_stand_in_warns_when_used(capsys, monkeypatch):
 
 
 def test_an_unavailable_model_raises_and_never_returns_vectors(monkeypatch):
+    import sys
+    import types
+
     e.use_backend("real")
     monkeypatch.setattr(e, "_session", None)
-    import huggingface_hub
 
     def broken(*args, **kwargs):
         raise OSError("no network")
 
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", broken)
+    # Stand-ins for the three libraries, so this test gives the same answer on a machine that has not installed them yet.
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=broken))
+    monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(SessionOptions=object, InferenceSession=object))
+    monkeypatch.setitem(sys.modules, "tokenizers", types.SimpleNamespace(Tokenizer=object))
     with pytest.raises(e.EmbeddingUnavailable, match="no network"):
         e.embed(TEXTS)
 

@@ -240,3 +240,58 @@ def test_same_site():
     assert same_site("https://news.acme.example/a", "https://acme.example/b")
     assert not same_site("https://evil.example/a", "https://acme.example/b")
     assert not same_site("https://notacme.example/a", "https://acme.example/b")
+
+
+# ---- longest match (RFC 9309) ----
+
+AGENT = "AtlasCopcoStudentPoC"
+
+
+def test_the_longest_matching_robots_rule_wins_so_a_feed_under_a_disallowed_path_is_refused():
+    from atlas.compliance import RobotRules
+    rules = RobotRules("""User-agent: *
+Allow: /
+Disallow: /api/
+""")
+    assert rules.can_fetch(AGENT, "https://x.example/api/rss/content.rss") is False
+    assert rules.can_fetch(AGENT, "https://x.example/news/") is True
+
+
+def test_a_longer_allow_beats_a_shorter_disallow_and_a_tie_goes_to_allow():
+    from atlas.compliance import RobotRules
+    rules = RobotRules("""User-agent: *
+Disallow: /api/
+Allow: /api/public/
+Disallow: /tie
+Allow: /tie
+""")
+    assert rules.can_fetch(AGENT, "https://x.example/api/public/feed") is True
+    assert rules.can_fetch(AGENT, "https://x.example/api/private") is False
+    assert rules.can_fetch(AGENT, "https://x.example/tie") is True
+
+
+def test_wildcards_end_anchors_empty_disallow_groups_and_crawl_delay():
+    from atlas.compliance import RobotRules
+    rules = RobotRules("""User-agent: other
+Disallow: /
+
+User-agent: atlascopco
+User-agent: *
+Disallow: /*.pdf$
+Disallow: /tmp
+Crawl-delay: 7
+""")
+    assert rules.can_fetch(AGENT, "https://x.example/a/report.pdf") is False
+    assert rules.can_fetch(AGENT, "https://x.example/a/report.pdf.html") is True
+    assert rules.can_fetch(AGENT, "https://x.example/tmp/x") is False
+    assert rules.crawl_delay(AGENT) == 7.0
+    assert RobotRules("""User-agent: *
+Disallow:
+""").can_fetch(AGENT, "https://x.example/anything") is True
+    assert RobotRules("").can_fetch(AGENT, "https://x.example/anything") is True
+
+
+def test_the_gate_uses_longest_match_for_a_listing_feed():
+    feed = "https://acme.example/api/rss/content.rss"
+    gate, _, _ = make_gate(robots=(200, "User-agent: *\nAllow: /\nDisallow: /api/\n"), sources=[make_source(feed_url=feed)])
+    assert gate.check_source(make_source(feed_url=feed)).reasons == ["robots_disallow_listing"]

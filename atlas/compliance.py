@@ -6,8 +6,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
-from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
+import re
+from urllib.parse import unquote, urlsplit
 
 import httpx
 import yaml
@@ -47,10 +47,79 @@ def same_site(url_a: str, url_b: str) -> bool:
     return bool(a) and bool(b) and (a == b or a.endswith("." + b) or b.endswith("." + a))
 
 
+class RobotRules:
+    """robots.txt as RFC 9309 defines it: the group for our agent (else the `*` group), and for each URL the **longest**
+    matching Allow or Disallow pattern wins; on a tie Allow wins. `*` and a final `$` work in patterns.
+    (Python's own parser takes the first matching rule, which wrongly allows /api/rss/ when `Disallow: /api/` follows
+    `Allow: /`.)"""
+
+    def __init__(self, text: str) -> None:
+        self._groups: dict[str, list[tuple[bool, str]]] = {}
+        self._delays: dict[str, float] = {}
+        agents: list[str] = []
+        in_rules = False
+        for raw in text.splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if ":" not in line:
+                continue
+            key, value = (part.strip() for part in line.split(":", 1))
+            key = key.lower()
+            if key == "user-agent":
+                if in_rules:
+                    agents, in_rules = [], False
+                agents.append(value.lower())
+                for a in agents:
+                    self._groups.setdefault(a, [])
+            elif key in ("allow", "disallow") and agents:
+                in_rules = True
+                if value:  # an empty Disallow allows everything: it adds no rule
+                    for a in agents:
+                        self._groups[a].append((key == "allow", value))
+            elif key == "crawl-delay" and agents:
+                in_rules = True
+                try:
+                    for a in agents:
+                        self._delays[a] = float(value)
+                except ValueError:
+                    pass
+
+    def _group_for(self, agent: str) -> Optional[str]:
+        agent = agent.lower()
+        named = [a for a in self._groups if a != "*" and a in agent]
+        if named:
+            return max(named, key=len)
+        return "*" if "*" in self._groups else None
+
+    @staticmethod
+    def _matches(pattern: str, target: str) -> bool:
+        ends = pattern.endswith("$")
+        body = unquote(pattern[:-1] if ends else pattern)
+        regex = ".*".join(re.escape(part) for part in body.split("*"))
+        return re.match(regex + ("$" if ends else ""), unquote(target)) is not None
+
+    def can_fetch(self, agent: str, url: str) -> bool:
+        group = self._group_for(agent)
+        if group is None:
+            return True
+        parts = urlsplit(url)
+        target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        best_len, allowed = -1, True
+        for is_allow, pattern in self._groups[group]:
+            if self._matches(pattern, target):
+                length = len(pattern)
+                if length > best_len or (length == best_len and is_allow):
+                    best_len, allowed = length, is_allow
+        return allowed
+
+    def crawl_delay(self, agent: str) -> Optional[float]:
+        group = self._group_for(agent)
+        return self._delays.get(group) if group else None
+
+
 @dataclass
 class _Robots:
     mode: str  # parsed | allow_all | disallow_all | unreachable
-    parser: Optional[RobotFileParser] = None
+    parser: Optional[RobotRules] = None
     crawl_delay: float = 0.0
 
 
@@ -86,8 +155,7 @@ class ComplianceGate:
             info = _Robots("unreachable")
         else:
             if resp.status_code == 200:
-                parser = RobotFileParser()
-                parser.parse(resp.text.splitlines())
+                parser = RobotRules(resp.text)
                 info = _Robots("parsed", parser, float(parser.crawl_delay(ROBOTS_AGENT) or 0))
             elif resp.status_code in (404, 410):
                 info = _Robots("allow_all")

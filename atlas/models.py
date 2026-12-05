@@ -636,6 +636,7 @@ class Shortlist(BaseModel):
     generated_at: str
     queries: list[str] = Field(default_factory=list)
     credits_used: int = 0
+    notes: list[str] = Field(default_factory=list)  # plain-words findings, e.g. "Stopped searching: ..."
     candidates: list[ShortlistCandidate] = Field(default_factory=list)
 
 
