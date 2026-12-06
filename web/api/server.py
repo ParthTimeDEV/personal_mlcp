@@ -43,6 +43,8 @@ from atlas.models import EventType, OutputEnvelope, ScoutSettings  # noqa: E402
 from atlas.report.brief import brief_path, write_brief  # noqa: E402
 from atlas.scout import settings_store  # noqa: E402
 from atlas.models import CompanyIndex  # noqa: E402
+from web.api.routes_blocked import routes as blocked_routes  # noqa: E402
+from web.api.routes_search import routes as search_routes  # noqa: E402
 
 RUN_FILE = re.compile(r"^poc_([0-9]{8}T[0-9]{6}Z)\.json$")
 MIME = {"pdf": "application/pdf",
@@ -515,6 +517,8 @@ routes = [
     Route("/api/reports/{run_id}/{fmt}", report, methods=["POST"]),
     Route("/api/companies/{run_id}", companies),
     Route("/api/companies/{run_id}/{company_id}/report/{fmt}", company_report, methods=["POST"]),
+    *blocked_routes,
+    *search_routes,
 ]
 if SERVE:
     if not (DIST / "index.html").is_file():
