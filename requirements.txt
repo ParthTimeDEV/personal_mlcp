@@ -25,3 +25,4 @@ numpy
 psutil
 scikit-learn
 joblib
+python-docx
