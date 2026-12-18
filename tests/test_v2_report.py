@@ -99,12 +99,17 @@ def test_pptx_text_stays_inside_each_box_with_long_values():
             assert lines * R.LINE_IN <= height_in + 0.01
 
 
+def _pdf_pages(data: bytes) -> int:
+    """Page count without a PDF library: reportlab writes one '/Type /Page' object per page."""
+    import re
+    return len(re.findall(rb"/Type\s*/Page(?![s\w])", data))
+
+
 def test_pdf_is_one_page_even_with_long_values():
-    import pypdf
     job = _job_with_report()
-    assert len(pypdf.PdfReader(BytesIO(R.export(job, "pdf"))).pages) == 1
+    assert _pdf_pages(R.export(job, "pdf")) == 1
     job.report.values = {f: "a very long value " * 40 for f in F.FIELD_IDS}
-    assert len(pypdf.PdfReader(BytesIO(R.export(job, "pdf"))).pages) == 1
+    assert _pdf_pages(R.export(job, "pdf")) == 1
 
 
 def test_docx_brief_has_fields_sources_conflicts_open_items():
