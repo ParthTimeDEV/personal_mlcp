@@ -1,0 +1,319 @@
+# Version 2 Technology Readiness Level (TRL) Rules
+# Owner: Parth (`config/v2/trl.yaml`)
+# Reviewers: Sachi (consumer in `atlas/v2/assess.py`), Nikhil (contract owner)
+#
+# STATUS & SCHEMA NOTICE:
+# - `atlas/v2/assess.py` does not yet exist in `personal_mlcp` (checked at upstream/main df1ce52).
+# - Therefore, key names below are a clean, self-documenting PROVISIONAL schema. Do not treat key names as
+#   a frozen runtime contract until Sachi reviews and confirms how `assess.py` will load this file.
+
+schema_version: "0.1-provisional"
+status: "provisional"
+owner: "parth"
+consumer_module: "atlas/v2/assess.py"
+consumer_inspected: false
+
+public_reference:
+  primary_framework: "European Commission — Horizon Europe Work Programme General Annexes (Technology Readiness Levels, Annex B / historical Annex G)"
+  primary_url: "https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe/horizon-europe-work-programmes_en"
+  secondary_cross_reference: "NASA Systems Engineering Handbook (NASA/SP-2016-6105) — Technology Readiness Levels 1 to 9"
+  secondary_url: "https://www.nasa.gov/directorates/somd/space-communications-navigation-program/technology-readiness-levels/"
+  distinction_note: >
+    The `official_meaning` field on every level reproduces the established Horizon Europe TRL 1-9 scale wording.
+    All other fields (`plain_explanation`, `required_evidence`, `example_evidence_types`, `suggestive_keywords`,
+    `insufficient_evidence`, `assessment_rules`) are Atlas Copco V2 domain guidance authored for compressor,
+    industrial gas, and vacuum technology scouting, NOT official Horizon Europe text.
+
+assessment_rules:
+  - id: "no_marketing_only_rating"
+    rule: "Never assign a TRL above 3 solely from promotional adjectives (e.g. 'revolutionary', 'commercial-ready', 'proven', 'world-leading') without technical or operational evidence."
+  - id: "claimed_deployment_requires_proof"
+    rule: "A claimed deployment (TRL 7-9) requires verifiable supporting evidence: named pilot or customer site, contract/PPA, grid/plant integration, commissioning date, certification, or independent third-party reporting."
+  - id: "age_and_funding_not_trl"
+    rule: "Do not equate company age, total equity raised, or leadership pedigree with the specific product's TRL. A 10-year-old company with a product still in beta testing is assessed at the product's beta stage (e.g. TRL 6), not TRL 9."
+  - id: "configuration_scoped"
+    rule: "Assess TRL per specific system/scale configuration. A small operational reference unit at TRL 9 does not automatically make an unbuilt 100x scaled plant TRL 9."
+  - id: "missing_evidence_handling"
+    rule: "If available compliant sources do not support a level cleanly, leave trl conservative or null in Assessment and explain missing evidence in Assessment.trl_reason."
+
+levels:
+  - level: 1
+    stage: "research_and_basic_principles"
+    official_meaning: "Basic principles observed"
+    nasa_reference_note: "NASA TRL 1: Basic principles observed and reported (scientific research beginning to translate into applied R&D)."
+    plain_explanation: "Fundamental physical, chemical, or thermodynamic effects behind a compression, gas-separation, or vacuum concept are observed and documented in theory or basic science, with no engineering design yet."
+    required_evidence:
+      - "Peer-reviewed scientific paper, foundational physics/chemistry publication, or university research report stating the underlying physical principle."
+    example_evidence_types:
+      - "Academic journal article on gas sorption thermodynamics, electrochemical proton transport, or fluid mechanics"
+      - "University white paper establishing theoretical efficiency bounds"
+    suggestive_keywords:
+      - "basic principles observed"
+      - "fundamental physics"
+      - "theoretical study"
+      - "thermodynamic principle"
+      - "first-principles"
+      - "academic paper"
+      - "peer-reviewed research"
+    insufficient_evidence:
+      - "Press release mentioning 'inspired by physics' without published scientific basis"
+      - "Vision statement or pitch deck tagline alone"
+
+  - level: 2
+    stage: "technology_concept"
+    official_meaning: "Technology concept formulated"
+    nasa_reference_note: "NASA TRL 2: Technology concept and/or application formulated (speculative practical application before experimental proof)."
+    plain_explanation: "An inventor or team proposes a practical machine, process architecture, or compressor/vacuum application using the basic principle, supported only by analytical reasoning or conceptual CAD, without hardware test data."
+    required_evidence:
+      - "Documented technical concept, patent application, or analytical feasibility study defining intended architecture and industrial application."
+    example_evidence_types:
+      - "Concept diagram or patent disclosure describing compressor geometry or membrane architecture"
+      - "Early analytical simulation or energy-balance paper study"
+      - "Phase I grant proposal describing conceptual design"
+    suggestive_keywords:
+      - "concept formulated"
+      - "conceptual design"
+      - "patent pending"
+      - "feasibility study"
+      - "proposed architecture"
+      - "paper study"
+      - "numerical modeling"
+      - "simulation only"
+    insufficient_evidence:
+      - "Hardware deployment claims or performance guarantees not yet backed by physical bench testing"
+      - "Marketing renders shown as if they were running industrial machines"
+
+  - level: 3
+    stage: "experimental_proof_of_concept"
+    official_meaning: "Experimental proof of concept"
+    nasa_reference_note: "NASA TRL 3: Analytical and experimental critical function and/or characteristic proof-of-concept."
+    plain_explanation: "Early lab experiments or isolated critical-component tests confirm the core idea can physically work (for instance, compressing a gas sample or pulling vacuum in a single test rig) and match analytical predictions."
+    required_evidence:
+      - "Documented laboratory experiment on an isolated critical subcomponent or coupon/cell proving the core physical function."
+    example_evidence_types:
+      - "Bench-top single-cell electrochemical pressure test or coupon permeation test"
+      - "Phase I SBIR / STTR or Horizon experimental proof-of-concept report"
+      - "Isolated seal, valve, or adsorbent cycle test data in a lab"
+    suggestive_keywords:
+      - "proof of concept"
+      - "proof-of-concept"
+      - "bench test"
+      - "benchtop"
+      - "coupon test"
+      - "single cell"
+      - "experimental validation"
+      - "breadboard"
+    insufficient_evidence:
+      - "Purely software/CFD simulation without physical hardware measurement"
+      - "Claiming full-system readiness from a single small component coupon test"
+
+  - level: 4
+    stage: "laboratory_validation"
+    official_meaning: "Technology validated in lab"
+    nasa_reference_note: "NASA TRL 4: Component and/or breadboard validation in a laboratory environment."
+    plain_explanation: "Core subcomponents are integrated into an early laboratory breadboard/rig and operated together under controlled lab conditions to verify basic system function (pressure ratio, flow, purity, or vacuum level)."
+    required_evidence:
+      - "Integrated laboratory test-stand results measuring pressure, flow, power draw, or purity across coupled components under controlled conditions."
+    example_evidence_types:
+      - "Laboratory compressor or vacuum test-rig run logs with measured flow and discharge pressure"
+      - "University/national-lab integrated breadboard report"
+      - "R&D grant technical report showing multi-component lab validation"
+    suggestive_keywords:
+      - "validated in lab"
+      - "laboratory environment"
+      - "lab test stand"
+      - "test rig"
+      - "lab-scale system"
+      - "laboratory prototype"
+      - "controlled lab conditions"
+    insufficient_evidence:
+      - "Claiming field or industrial readiness when testing has only occurred inside an internal clean lab using pure bottled gas"
+      - "Funding announcement alone without hardware test-stand status"
+
+  - level: 5
+    stage: "relevant_environment_validation"
+    official_meaning: "Technology validated in a relevant environment (industrially relevant environment in the case of key enabling technologies)"
+    nasa_reference_note: "NASA TRL 5: Component and/or brassboard validation in a relevant environment."
+    plain_explanation: "An engineering brassboard or pre-prototype is tested with realistic industrial gas mixtures, thermal loads, control hardware, or simulated plant utilities rather than idealized lab conditions."
+    required_evidence:
+      - "Test evidence showing stable performance under industrially relevant pressure/temperature profiles, real/impure feed gas, or simulated plant duty cycles."
+    example_evidence_types:
+      - "Phase II SBIR or consortium test-facility validation under realistic gas contaminants or thermal cycles"
+      - "Medium-fidelity industrial brassboard test report at a research testbed"
+      - "Endurance test data in simulated industrial operating conditions"
+    suggestive_keywords:
+      - "relevant environment"
+      - "industrially relevant"
+      - "simulated industrial"
+      - "engineering unit"
+      - "brassboard"
+      - "phase ii sbir"
+      - "pre-commercial testing"
+      - "test facility validation"
+    insufficient_evidence:
+      - "Lab-only validation on pure synthetic gas cited as relevant industrial validation"
+      - "MOU or letter of intent without physical test execution"
+
+  - level: 6
+    stage: "relevant_environment_demonstration"
+    official_meaning: "Technology demonstrated in a relevant environment (industrially relevant environment in the case of key enabling technologies)"
+    nasa_reference_note: "NASA TRL 6: System/subsystem model or prototype demonstration in a relevant environment (near full-scale representational prototype)."
+    plain_explanation: "A complete, near-full-scale or flagship prototype machine is built and demonstrated end-to-end in a realistic industrial test environment or structured beta program."
+    required_evidence:
+      - "End-to-end operation of a representative full-scale or target-spec prototype in an industrial testbed, factory acceptance test, or structured beta testing."
+    example_evidence_types:
+      - "Factory acceptance test (FAT) or prototype trade-show/engineering live demonstration"
+      - "Active engineering beta testing of a target-specification compressor package"
+      - "Pilot demonstration inside an EU Horizon / national industrial testbed"
+    suggestive_keywords:
+      - "prototype demonstration"
+      - "demonstrated in relevant environment"
+      - "beta testing"
+      - "factory acceptance test"
+      - "full-scale prototype"
+      - "demonstration unit"
+      - "trade fair debut"
+      - "field test prototype"
+    insufficient_evidence:
+      - "Beta status or trade-show unveiling treated as proven commercial operation (TRL 9)"
+      - "Unverified claims of 'industry-ready' when the vendor site itself states beta testing"
+
+  - level: 7
+    stage: "operational_environment_demonstration"
+    official_meaning: "System prototype demonstration in operational environment"
+    nasa_reference_note: "NASA TRL 7: System prototype demonstration in an operational environment (actual site/plant conditions)."
+    plain_explanation: "A working prototype or first-of-a-kind system is installed and operated at an actual customer, utility, industrial plant, or grid site under real operating conditions."
+    required_evidence:
+      - "Named operational pilot host or real industrial site deployment demonstrating the prototype running under live customer/site loads."
+    example_evidence_types:
+      - "Named utility or industrial host pilot project announcement with operational start date or run results"
+      - "First-of-a-kind field pilot commissioning at an energy, chemical, or semiconductor facility"
+      - "Pilot delivery to external customer/research site in live service"
+    suggestive_keywords:
+      - "operational environment"
+      - "pilot customer"
+      - "field pilot"
+      - "commissioned at site"
+      - "live industrial site"
+      - "pilot deployment"
+      - "demonstration plant"
+      - "first customer installation"
+    insufficient_evidence:
+      - "Internal company test stand described as 'field deployment'"
+      - "Grant award to build a future pilot that has not yet been installed or operated"
+
+  - level: 8
+    stage: "system_complete_and_qualified"
+    official_meaning: "System complete and qualified"
+    nasa_reference_note: "NASA TRL 8: Actual system completed and qualified through test and demonstration."
+    plain_explanation: "The commercial product design is finalized, meets industrial safety and regulatory codes (e.g., CE/Machinery Directive, PED, ATEX, ASME, UL), and has completed formal qualification and manufacturing readiness."
+    required_evidence:
+      - "Published commercial product specification with completed industrial certifications/standards compliance and verified repeatable production capability."
+    example_evidence_types:
+      - "Verified conformity with EU Machinery Directive 2006/42/EC, ATEX, PED, ASME, or UL standards for a complete commercial skid"
+      - "Dedicated assembly/manufacturing line qualified for repeatable unit deliveries"
+      - "Multi-unit signed commercial production backlog following qualification testing"
+    suggestive_keywords:
+      - "qualified"
+      - "certified"
+      - "ce marked"
+      - "machinery directive"
+      - "atex certified"
+      - "asme"
+      - "commercial release"
+      - "serial production readiness"
+      - "production contracts"
+    insufficient_evidence:
+      - "Marketing spec sheet lacking compliance certifications, manufacturing evidence, or independent qualification"
+      - "Single one-off hand-built prototype treated as qualified serial system"
+
+  - level: 9
+    stage: "operational_deployment"
+    official_meaning: "Actual system proven in operational environment (competitive manufacturing in the case of key enabling technologies; or in space)"
+    nasa_reference_note: "NASA TRL 9: Actual system proven through successful mission operations."
+    plain_explanation: "Multiple units or commercially contracted facilities operate reliably over extended real-world service in target industries, backed by repeatable manufacturing and track record."
+    required_evidence:
+      - "Publicly verifiable evidence of sustained commercial operation in field service, repeat customer deployments, or multi-year contracted operational track record."
+    example_evidence_types:
+      - "Commercially contracted facility operating over multi-year service (e.g., utility/grid contract or industrial supply agreement)"
+      - "Installed commercial fleet across multiple industrial customer sites with documented operating hours/years"
+      - "Serial production line delivering commercial units into routine industrial service"
+    suggestive_keywords:
+      - "commercially operational"
+      - "commercial fleet"
+      - "serial production"
+      - "multi-year operation"
+      - "installed base"
+      - "routine operation"
+      - "in commercial service"
+      - "bankable track record"
+    insufficient_evidence:
+      - "Development pipeline announcements (MOUs, site leases, feasibility projects) where plants are not yet built"
+      - "General slogan like 'proven technology' without named operational facilities or commercial fleet history"
+
+# Three manual validation examples (Task 1 done-when criteria: 3 sample startups rated by hand)
+# Note: All evidence below was checked on compliant official websites (robots.txt allowed, no LinkedIn/blocked sites).
+manual_validation_examples:
+  - example_id: "trl_ex_01"
+    assessment_status: "verified_public_evidence"
+    company: "Carnot Compression"
+    official_website: "https://carnotcompression.com/"
+    technology_assessed: "Carnot® Compressor (isothermal oil-free rotary compressed-air system, target 15-30 CFM @ 100-150 PSI)"
+    assessed_trl: 6
+    observed_evidence:
+      - claim: "Official homepage states: 'We are currently in beta testing. Current Model Target specifications range from 15-30CFM @ 100-150PSI.'"
+        source_url: "https://carnotcompression.com/"
+        checked_date: "2026-12-17"
+      - claim: "Company news page cites Phase II SBIR grant ($750,000) to advance proprietary isothermal compression technology and consortium testing."
+        source_url: "https://carnotcompression.com/news"
+        checked_date: "2026-12-17"
+    rationale: >
+      Demonstrates a working target-spec prototype architecture in active beta testing after Phase II SBIR R&D,
+      which fits TRL 6 (prototype demonstration in a relevant environment). Crucially prevents over-rating from company
+      age (founded ~2014): despite >10 years since founding, the vendor's own homepage explicitly states beta testing
+      and target specs rather than qualified commercial deployment.
+    missing_evidence:
+      - "Independent third-party efficiency/endurance test reports at customer sites (TRL 7)"
+      - "Formal industrial certifications (UL/ASME/CE) and serial customer fleet evidence (TRL 8-9)"
+
+  - example_id: "trl_ex_02"
+    assessment_status: "verified_public_evidence"
+    company: "REJOOL GmbH"
+    official_website: "https://rejool.de/"
+    technology_assessed: "REJOOL PIONYR dry-running, hermetically static-sealed hydrogen piston compressor (20-40 bar inlet, up to 350 bar(g) discharge, 1-5 Nm3/h)"
+    assessed_trl: 7
+    observed_evidence:
+      - claim: "Product page lists full technical specifications (1-5 Nm3/h, 40 bar inlet protection, >350 bar outlet protection, PLC pressure integration, EU Machinery Directive 2006/42/EC compliance note for instrumentation) and references real pilot sites in Cape Town and at an ENEA research facility."
+        source_url: "https://rejool.de/rejool-pionyr-hydrogen-compressor/"
+        checked_date: "2026-12-17"
+      - claim: "About page documents milestones from Feb 2022 founding through prototype launch, 'Pilot customers and traction' (first compressors delivered), and current 'Scaling production' ('ramping up small-scale production')."
+        source_url: "https://rejool.de/about-us/"
+        checked_date: "2026-12-17"
+    rationale: >
+      Delivered first compressors to pilot customers and integrated units into real hydrogen research/pilot sites
+      (Cape Town, ENEA), placing the PIONYR compressor solidly at TRL 7 (system prototype demonstration in operational
+      environment), moving toward TRL 8 as small-scale production ramps up.
+    missing_evidence:
+      - "Multi-year commercial fleet reliability metrics (MTBF, maintenance intervals across paying industrial customers)"
+      - "Completed high-volume serial manufacturing qualification (currently described as 'ramping up small-scale production')"
+
+  - example_id: "trl_ex_03"
+    assessment_status: "verified_public_evidence"
+    company: "Hydrostor"
+    official_website: "https://hydrostor.ca/"
+    technology_assessed: "Advanced Compressed Air Energy Storage (A-CAES) — specifically the Goderich A-CAES Facility configuration (1.75 MW discharge / 2.2 MW charge / >10 MWh)"
+    assessed_trl: 9
+    observed_evidence:
+      - claim: "Official Goderich project page identifies the facility as a commercially contracted reference facility delivering emissions-free peaking capacity and grid reliability on Ontario's grid (IESO)."
+        source_url: "https://hydrostor.ca/project/the-goderich-a-caes-facility/"
+        checked_date: "2026-12-17"
+      - claim: "Official projects portal differentiates the operating Goderich facility from large-scale 200 MW - 500 MW development pipeline projects (Willow Rock, Quinte, Silver City, Copper Valley, Wellington)."
+        source_url: "https://hydrostor.ca/projects/"
+        checked_date: "2026-12-17"
+    rationale: >
+      The 1.75 MW Goderich A-CAES configuration is commercially contracted and proven in routine utility grid service
+      (TRL 9 for that configuration). However, consistent with rule `configuration_scoped`, Hydrostor's 200-500 MW
+      grid-scale projects still in development/permitting must NOT automatically be assigned TRL 9 until built and operated.
+    missing_evidence:
+      - "Operational commissioning proof for utility-scale 200-500 MW next-generation configurations (separate TRL assessment per scale)"
+      - "Long-term public availability/round-trip-efficiency audit logs for Goderich"
